@@ -1204,7 +1204,7 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 .evo-bts .msel-pop { left: auto; right: 0; }
 @media (max-width: 700px) { .evo-bts .msel-pop { left: 0; right: auto; max-width: calc(100vw - 70px); min-width: 0; } .evo-bts .msel-pop.duas .msel-lista { grid-template-columns: 1fr; } .evo-graf { height: 440px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="941dfc9946"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="0d7ae6c82e"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -2417,7 +2417,7 @@ var CALC = (function () {
     var op = evoOp(k), quem = evoQuem(dim, L), id = 'gEvo_' + k, cv = document.getElementById(id), ch = window.Chart && Chart.getChart(cv), din = k === 'v', d = DIMS[dim];
     var ms = mesesSel().filter(function (m) { return temDado(op[3], m); }), g = soma(f, function (x) { return d.k(x) + '|' + x.m; }).g, z = CALC.zero(), muitos = L.length > EVO_MAX, rot = estado.evoRot == null ? quem.length <= 3 && ms.length <= 14 : estado.evoRot;
     if (ch) { ch.destroy(); graficos = graficos.filter(function (x) { return x !== ch; }); }
-    el.querySelector('[data-evod="' + k + '"]').textContent = 'Uma linha por ' + d.t.toLowerCase() + ', mês a mês, ' + rotPer(ms) + '. ' + (din ? 'Valor' : 'Unidades') + ' · ' + op[1].replace('65', estado.D.pct) + '.' + (muitos ? ((estado.evo[dim] || []).length ? ' Escolha' : ' Aparecem os 5 maiores; escolha') + ' quais comparar (até ' + EVO_MAX + ').' : '') + (ms.length === 1 ? ' Com um mês só aparecem pontos: escolha mais meses para ver a linha.' : '');
+    el.querySelector('[data-evod="' + k + '"]').textContent = 'Uma linha por ' + d.t.toLowerCase() + ', mês a mês, ' + rotPer(ms) + '. ' + (din ? 'Valor' : 'Unidades') + ' · ' + op[1].replace('65', estado.D.pct) + '. Cada linha começa no primeiro mês com venda.' + (muitos ? ((estado.evo[dim] || []).length ? ' Escolha' : ' Aparecem os 5 maiores; escolha') + ' quais comparar (até ' + EVO_MAX + ').' : '') + (ms.length === 1 ? ' Com um mês só aparecem pontos: escolha mais meses para ver a linha.' : '');
     var cx = el.querySelector('[data-evob="' + k + '"]');
     cx.innerHTML = '<div class="bi-modo rk-bts"><span>Mostrar</span>' + RK[k].ops.map(function (s) { var on = s === op, tem = rkTem(s); return '<button type="button" data-evo="' + s[0] + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '"' + (tem ? '' : ' disabled title="Ainda não há este relatório no período"') + '>' + s[1].replace('65', estado.D.pct) + '</button>'; }).join('') + '<button type="button" data-evorot aria-pressed="' + rot + '" class="evo-rot' + (rot ? ' on' : '') + '">Valores nas bolinhas</button></div>' +
       biSel('evo', EVO_NOME[dim] + ' para comparar', L.map(function (l) { return [String(l.k), l.nome]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'pt-BR'); }), quem.map(String));
@@ -2431,13 +2431,15 @@ var CALC = (function () {
     quem.forEach(function (n) { if (C[n] == null) { var i = 0; while (usadas[i]) i++; C[n] = i; usadas[i] = 1; } });
     var o = legenda(baseChart()); if (!din) { o = eixoQtd(o); } else o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + R(c.parsed.y); } };
     o.scales.y.min = 0;
+    /* a linha começa no primeiro mês com venda no período (antes disso não há ponto, em vez de zero) */
+    var serie = function (n) { var comecou = false; return ms.map(function (m) { var v = op[4](g[n + '|' + m] || z); if (v) comecou = true; return comecou ? v : null; }); };
     var topo = Math.max.apply(null, [0].concat(quem.map(function (n) { return Math.max.apply(null, [0].concat(ms.map(function (m) { return op[4](g[n + '|' + m] || z); }))); })));
     if (din && topo < 1e6) { o._exato = 'R'; o.scales.y.ticks.callback = function (v) { return v % 1e5 ? R(v) : compactoEixo(v); }; } /* abaixo de R$ 10 mil: valor inteiro, sem repetir "5k" */
-    biGraf(id, { type: 'line', data: { labels: ms.map(biRotPer), datasets: quem.map(function (n) { var c = EVO_COR[C[n]]; return { label: d.n ? d.n(n) : n, data: ms.map(function (m) { return op[4](g[n + '|' + m] || z); }), borderColor: c, backgroundColor: c, pointStyle: EVO_FORMA[C[n] % 4], borderWidth: 2.5, pointRadius: 4, cubicInterpolationMode: 'monotone', semRotulo: !rot }; }) }, options: o });
+    biGraf(id, { type: 'line', data: { labels: ms.map(biRotPer), datasets: quem.map(function (n) { var c = EVO_COR[C[n]]; return { label: d.n ? d.n(n) : n, data: serie(n), clip: 8, borderColor: c, backgroundColor: c, pointStyle: EVO_FORMA[C[n] % 4], borderWidth: 2.5, pointRadius: 4, cubicInterpolationMode: 'monotone', semRotulo: !rot }; }) }, options: o });
   }
   function abaRank(el, dim, tit, niveis, desc, extra) {
     var f = filtro(), fa = filtroAnt(), L = arvore(f, fa, niveis), sp = mesesSel().some(semPdf) && !MQ;
-    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', tit + ' — ' + rotPer(), desc + (MQ ? ' Dados do Questor.' : '') + (sp ? ' Diferença e PDFs - Consumidor Final ÷ Questor usam só os meses com os dois relatórios.' : ''), (extra || '') + tabela(DIMS[dim].t, colunasRank(), L, { g: soma(f).t, a: fa ? soma(fa).t : null })) + evoCard('v') + evoCard('q') + rkCard('v') + rkCard('q') + '</div>';
+    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', tit + ' — ' + rotPer(), desc + (MQ ? ' Dados do Questor.' : '') + (sp ? ' Diferença e PDFs - Consumidor Final ÷ Questor usam só os meses com os dois relatórios.' : ''), (extra || '') + tabela(DIMS[dim].t, colunasRank(), L, { g: soma(f).t, a: fa ? soma(fa).t : null })) + rkCard('v') + rkCard('q') + evoCard('v') + evoCard('q') + '</div>';
     evoDesenha(el, 'v', dim, L, f); evoDesenha(el, 'q', dim, L, f); rkDesenha(el, 'v', L); rkDesenha(el, 'q', L);
   }
   function vLojas(el) { abaRank(el, 'l', 'Lojas', ['l', 'e', 'p'], 'Clique numa loja para abrir por empresa, e na empresa para abrir por produto. Clique no título de uma coluna para ordenar.'); }
