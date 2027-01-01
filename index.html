@@ -1204,7 +1204,7 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 .evo-bts .msel-pop { left: auto; right: 0; }
 @media (max-width: 700px) { .evo-bts .msel-pop { left: 0; right: auto; max-width: calc(100vw - 70px); min-width: 0; } .evo-bts .msel-pop.duas .msel-lista { grid-template-columns: 1fr; } .evo-graf { height: 440px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="0d67f3505a"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="12d982a3af"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -1461,7 +1461,7 @@ var CALC = (function () {
   var irTopo = false;
   var TAM_CHAVE = 'cometa.tamanhos.v1', TAM_COLS = [4, 6, 8, 12], tamFimArraste = 0;
   var MESES_NOME = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  var COR_ANO = { 2019: '#8E777F', 2020: '#3F7D52', 2021: '#6B4E9B', 2022: '#4E8FA8', 2023: '#7A8C3A', 2024: '#2F4B7C', 2025: '#A8245A', 2026: '#D9682A' };
+  var COR_ANO = { 2019: '#8E777F', 2020: '#3F7D52', 2021: '#6B4E9B', 2022: '#4E8FA8', 2023: '#7A8C3A', 2024: '#7A4FC9', 2025: '#A8245A', 2026: '#5B9A1F', 2027: '#D9A400', 2028: '#F07FB0', 2029: '#9C5A1E' };
   document.addEventListener('click', function (e) { if (Date.now() - tamFimArraste < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
   function eu() { return sessao.me || { usuario: 'local', nome: 'Você', papel: 'admin', linhas: [], local: true }; }
   function ehVendedor() { return eu().papel === 'vendedor'; }
@@ -2398,13 +2398,14 @@ var CALC = (function () {
       estado['rk_' + k] = l; rkDesenha(el, k, L);
     }; });
     cv.parentNode.style.height = Math.max(180, V.length * (sel.length * 19 + 14) + 50) + 'px';
-    o.indexAxis = 'y'; o._exato = din ? 'R' : 'N'; o.scales.y.grid = { display: false }; o.scales.x.grid = { color: cssVar('--grid') };
+    o.indexAxis = 'y'; o._exato = din ? 'R' : 'N'; o.layout = { padding: { right: din ? 96 : 68 } }; o.scales.y.grid = { display: false }; o.scales.x.grid = { color: cssVar('--grid') };
     o.scales.x.ticks.callback = function (v) { return din ? (v % 1e5 ? R(v) : compactoEixo(v)) : N(v); }; o.scales.y.ticks.callback = function (v) { var n = this.getLabelForValue(v); return window.innerWidth > 700 ? n : n.replace(/^(Cometa|Picole De|Picole) /, '').replace(/^(.{15}).{2,}$/, '$1…'); }; o.scales.y.ticks.autoSkip = false;
     o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + (din ? R(c.parsed.x) : N(c.parsed.x) + ' unid.'); } };
     biGraf(id, { type: 'bar', data: { labels: V.map(function (l) { return l.nome; }), datasets: sel.map(function (s) { return { label: s[1].replace('65', estado.D.pct), data: V.map(function (l) { return s[4](l.g); }), backgroundColor: s[2], maxBarThickness: 20, barPercentage: .92, categoryPercentage: .84 }; }) }, options: o });
   }
+  /* cores das linhas: nenhuma repete as das barras (laranja, azul e verde-azulado), que identificam Cometa, Questor e Real 65% */
   /* evolução mês a mês: uma linha por vendedor, loja ou produto; uma medida por vez (aqui a cor identifica a linha) */
-  var EVO_COR = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'], EVO_FORMA = ['circle', 'rect', 'triangle', 'rectRot'], EVO_MAX = 8;
+  var EVO_COR = ['#7A4FC9', '#D9A400', '#B01E5B', '#4F9A2A', '#F07FB0', '#9C5A1E', '#B88CF0', '#D2302F'], EVO_FORMA = ['circle', 'rect', 'triangle', 'rectRot'], EVO_MAX = 8;
   var EVO_TIT = { v: 'Evolução por Valor', q: 'Evolução por Quantidade' }, EVO_NOME = { l: 'Lojas', v: 'Vendedores', p: 'Produtos', li: 'Linhas' };
   function evoOp(k) { var t = RK[k].ops.filter(rkTem), e = estado['evo_' + k], a = t.filter(function (o) { return o[0] === e; })[0]; return a || rkSel(k)[0] || t[0]; }
   /* quem aparece: a escolha da pessoa; sem escolha, todos (até 8) ou os 5 maiores */
