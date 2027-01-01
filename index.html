@@ -1197,8 +1197,10 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 @media (min-width: 1621px) and (max-width: 1780px) { .leg-fontes { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 1px; font-size: 12.5px; padding: 0 4px 4px; } .leg-fontes i { width: 11px; height: 11px; } .topo .abas-linha nav.abas:not(.sub) button { padding-left: 13px; padding-right: 13px; } .abas-linha { column-gap: 10px; } }
 /* botões dos rankings (uma ou mais opções) */
 .rk-bts { margin: 0 0 10px; } .rk-bts button { display: inline-flex; align-items: center; gap: 7px; } .rk-bts button i { width: 12px; height: 12px; border-radius: 50%; flex: none; } .rk-bts button.on i { box-shadow: 0 0 0 2px #fff; } .rk-bts button:disabled { opacity: .45; cursor: not-allowed; }
+/* tabelas largas: colunas um pouco mais juntas em telas de notebook */
+@media (min-width: 1101px) and (max-width: 1700px) { .card.c12 table.bi-mat th, .card.c12 table.bi-mat td { padding-left: 7px; padding-right: 7px; } .card.c12 table.bi-mat thead th.quebra { min-width: 80px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="17a8cc4b4e"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="0c0286cae9"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -2261,9 +2263,11 @@ var CALC = (function () {
   var raz = function (g) { return g.cq ? P(g.cp / g.cq * 100, 1) : '—'; }, dif = function (g) { return g.cp || g.cq ? cor(g.cp - g.cq, N(g.cp - g.cq)) : '—'; };
   var C_QP = ['Qtde PDFs - Consumidor Final', function (g) { return vz(g.pq, N(g.pq)); }], C_QQ = ['Qtde Questor', function (g) { return vz(g.qq, N(g.qq)); }], C_DIF = ['Diferença', dif], C_RZ = ['PDFs - Consumidor Final ÷ Questor', raz];
   var C_VQ = ['Valor Questor', function (g) { return vz(g.qv, R(g.qv)); }, 1];
+  /* primeiro as quantidades (com a comparação), depois os valores */
+  var C_DP = ['Diferença (%)', function (g) { var p = g.cq ? (g.cp / g.cq - 1) * 100 : null; return p == null ? '—' : cor(p, pct1(p)); }];
   function colunasRank() {
-    if (MQ) return [C_QQ, ['vs ano anterior', function (g, a) { return a && a.qq ? pct1((g.qq / a.qq - 1) * 100, true) : '—'; }], C_VQ, ['Faturamento', function (g) { return vz(g.qf, R(g.qf)); }, 1], ['Preço médio', function (g) { return g.qq ? R2(g.qv / g.qq) : '—'; }]].concat(temPdfSel() ? [C_QP, C_DIF, C_RZ] : []);
-    return [C_QP, ['vs ano anterior', function (g, a) { return a ? (a.pq ? pct1((g.pq / a.pq - 1) * 100, true) : '—') : '—'; }], ['Valor no Cometa', function (g) { return vz(g.pv, R(g.pv)); }, 1], ['Valor real (' + estado.D.pct + '%)', function (g) { return vz(g.pv, R(g.pv * estado.D.pct / 100)); }, 1], ['Preço médio', function (g) { return g.pq ? R2(g.pv / g.pq) : '—'; }], C_QQ, C_VQ, C_DIF, C_RZ];
+    if (MQ) return [C_QQ, ['vs ano anterior', function (g, a) { return a && a.qq ? pct1((g.qq / a.qq - 1) * 100, true) : '—'; }]].concat(temPdfSel() ? [C_QP, C_DIF, C_DP, C_RZ] : [], [C_VQ, ['Faturamento', function (g) { return vz(g.qf, R(g.qf)); }, 1], ['Preço médio', function (g) { return g.qq ? R2(g.qv / g.qq) : '—'; }]]);
+    return [C_QP, ['vs ano anterior', function (g, a) { return a ? (a.pq ? pct1((g.pq / a.pq - 1) * 100, true) : '—') : '—'; }], C_QQ, C_DIF, C_DP, C_RZ, ['Valor no Cometa', function (g) { return vz(g.pv, R(g.pv)); }, 1], ['Valor real (' + estado.D.pct + '%)', function (g) { return vz(g.pv, R(g.pv * estado.D.pct / 100)); }, 1], ['Preço médio', function (g) { return g.pq ? R2(g.pv / g.pq) : '—'; }], C_VQ];
   }
   function tabela(titulo, cols, linhas, total) {
     var id = 't' + Math.random().toString(36).slice(2, 8);
