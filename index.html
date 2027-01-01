@@ -1199,8 +1199,12 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 .rk-bts { margin: 0 0 10px; } .rk-bts button { display: inline-flex; align-items: center; gap: 7px; } .rk-bts button i { width: 12px; height: 12px; border-radius: 50%; flex: none; } .rk-bts button.on i { box-shadow: 0 0 0 2px #fff; } .rk-bts button:disabled { opacity: .45; cursor: not-allowed; }
 /* tabelas largas: colunas um pouco mais juntas em telas de notebook */
 @media (min-width: 1101px) and (max-width: 1700px) { .card.c12 table.bi-mat th, .card.c12 table.bi-mat td { padding-left: 7px; padding-right: 7px; } .card.c12 table.bi-mat thead th.quebra { min-width: 80px; } }
+/* gráficos de linhas: evolução por vendedor, loja ou produto */
+.evo-bts { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 18px; margin: 0 0 10px; } .evo-bts .rk-bts { margin: 0; } .evo-bts .evo-rot { margin-left: 10px; } .evo-graf { height: 380px; }
+.evo-bts .msel-pop { left: auto; right: 0; }
+@media (max-width: 700px) { .evo-bts .msel-pop { left: 0; right: auto; max-width: calc(100vw - 70px); min-width: 0; } .evo-bts .msel-pop.duas .msel-lista { grid-template-columns: 1fr; } .evo-graf { height: 440px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="0c0286cae9"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="941dfc9946"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -1239,7 +1243,7 @@ var CALC = (function () {
   var CFG = window.PAINEL_CONFIG || {};
   var sessao = { token: null, me: null };
   var F0 = function () { return { anos: null, meses: [], lojas: [], prods: [], linhas: [], vends: [] }; };
-  var estado = { D: null, A: null, modo: 'api', sec: 'vendas', aba: 'geral', sub: {}, emp: 'todas', val: 'pv', f: F0(), dim: 'l', ind: 'pq', dimMes: 'l', indV: 'v', vista: 'p' };
+  var estado = { D: null, A: null, modo: 'api', sec: 'vendas', aba: 'geral', sub: {}, emp: 'todas', val: 'pv', f: F0(), dim: 'l', ind: 'pq', dimMes: 'l', indV: 'v', evo: {}, evoCor: {}, evoRot: null, vista: 'p' };
   var MQ = false; /* true = a tela analisa pelo Questor: a pessoa escolheu ou os meses ainda não têm os PDFs */
   var graficos = [], raiz = document.getElementById('app');
   var SECOES = [{ id: 'vendas', nome: 'Vendas', ic: '▤' }, { id: 'remuneracao', nome: 'Remuneração', ic: '$' }, { id: 'config', nome: 'Configurações', ic: '⚙' }];
@@ -2244,8 +2248,8 @@ var CALC = (function () {
       desenhar();
     });
     fixarTopoVendas();
-    $('#vLimpa').onclick = function () { estado.f = F0(); estado.emp = 'todas'; estado.val = 'pv'; estado.rk_v = estado.rk_q = null; desenhar(); };
-    [['emp', 'emp'], ['val', 'val']].forEach(function (k) { corpo.querySelectorAll('[data-' + k[0] + ']').forEach(function (b) { b.onclick = function () { estado[k[1]] = b.dataset[k[0]]; if (k[0] === 'val') { estado.rk_v = estado.rk_q = null; var dq = estado.val === 'qv', iq = estado.ind === 'qq' || estado.ind === 'qv'; if (dq !== iq && estado.ind !== 'dif') estado.ind = dq ? 'qq' : 'pq'; } desenhar(); }; }); });
+    $('#vLimpa').onclick = function () { estado.f = F0(); estado.evo = {}; estado.evoCor = {}; estado.evoRot = null; estado.emp = 'todas'; estado.val = 'pv'; estado.rk_v = estado.rk_q = estado.evo_v = estado.evo_q = null; desenhar(); };
+    [['emp', 'emp'], ['val', 'val']].forEach(function (k) { corpo.querySelectorAll('[data-' + k[0] + ']').forEach(function (b) { b.onclick = function () { estado[k[1]] = b.dataset[k[0]]; if (k[0] === 'val') { estado.rk_v = estado.rk_q = estado.evo_v = estado.evo_q = null; var dq = estado.val === 'qv', iq = estado.ind === 'qq' || estado.ind === 'qv'; if (dq !== iq && estado.ind !== 'dif') estado.ind = dq ? 'qq' : 'pq'; } desenhar(); }; }); });
     if (soQ) corpo.querySelectorAll('[data-val=pv],[data-val=pr]').forEach(function (b) { b.disabled = true; b.title = 'Disponível quando os PDFs - Consumidor Final deste período forem enviados'; });
     corpo.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { ir('vendas', b.dataset.aba); }; });
     var ba = $('#btAtualizar'); if (ba) ba.onclick = function () { ba.disabled = true; ba.textContent = 'Atualizando…'; conferirVersao().then(function (trocou) { if (!trocou) carregarApi(); }); };
@@ -2399,10 +2403,42 @@ var CALC = (function () {
     o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + (din ? R(c.parsed.x) : N(c.parsed.x) + ' unid.'); } };
     biGraf(id, { type: 'bar', data: { labels: V.map(function (l) { return l.nome; }), datasets: sel.map(function (s) { return { label: s[1].replace('65', estado.D.pct), data: V.map(function (l) { return s[4](l.g); }), backgroundColor: s[2], maxBarThickness: 20, barPercentage: .92, categoryPercentage: .84 }; }) }, options: o });
   }
+  /* evolução mês a mês: uma linha por vendedor, loja ou produto; uma medida por vez (aqui a cor identifica a linha) */
+  var EVO_COR = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'], EVO_FORMA = ['circle', 'rect', 'triangle', 'rectRot'], EVO_MAX = 8;
+  var EVO_TIT = { v: 'Evolução por Valor', q: 'Evolução por Quantidade' }, EVO_NOME = { l: 'Lojas', v: 'Vendedores', p: 'Produtos', li: 'Linhas' };
+  function evoOp(k) { var t = RK[k].ops.filter(rkTem), e = estado['evo_' + k], a = t.filter(function (o) { return o[0] === e; })[0]; return a || rkSel(k)[0] || t[0]; }
+  /* quem aparece: a escolha da pessoa; sem escolha, todos (até 8) ou os 5 maiores */
+  function evoQuem(dim, L) {
+    var op = evoOp('v'), ord = L.slice().sort(function (a, b) { return op[4](b.g) - op[4](a.g); }).map(function (l) { return l.k; }), esc_ = (estado.evo[dim] || []).filter(function (k) { return ord.indexOf(k) >= 0; });
+    return esc_.length ? esc_ : ord.slice(0, ord.length <= EVO_MAX ? EVO_MAX : 5);
+  }
+  function evoCard(k) { return card('c12', EVO_TIT[k], '<span data-evod="' + k + '"></span>', '<div class="evo-bts" data-evob="' + k + '"></div><div class="graf evo-graf"><canvas id="gEvo_' + k + '"></canvas></div>'); }
+  function evoDesenha(el, k, dim, L, f) {
+    var op = evoOp(k), quem = evoQuem(dim, L), id = 'gEvo_' + k, cv = document.getElementById(id), ch = window.Chart && Chart.getChart(cv), din = k === 'v', d = DIMS[dim];
+    var ms = mesesSel().filter(function (m) { return temDado(op[3], m); }), g = soma(f, function (x) { return d.k(x) + '|' + x.m; }).g, z = CALC.zero(), muitos = L.length > EVO_MAX, rot = estado.evoRot == null ? quem.length <= 3 && ms.length <= 14 : estado.evoRot;
+    if (ch) { ch.destroy(); graficos = graficos.filter(function (x) { return x !== ch; }); }
+    el.querySelector('[data-evod="' + k + '"]').textContent = 'Uma linha por ' + d.t.toLowerCase() + ', mês a mês, ' + rotPer(ms) + '. ' + (din ? 'Valor' : 'Unidades') + ' · ' + op[1].replace('65', estado.D.pct) + '.' + (muitos ? ((estado.evo[dim] || []).length ? ' Escolha' : ' Aparecem os 5 maiores; escolha') + ' quais comparar (até ' + EVO_MAX + ').' : '') + (ms.length === 1 ? ' Com um mês só aparecem pontos: escolha mais meses para ver a linha.' : '');
+    var cx = el.querySelector('[data-evob="' + k + '"]');
+    cx.innerHTML = '<div class="bi-modo rk-bts"><span>Mostrar</span>' + RK[k].ops.map(function (s) { var on = s === op, tem = rkTem(s); return '<button type="button" data-evo="' + s[0] + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '"' + (tem ? '' : ' disabled title="Ainda não há este relatório no período"') + '>' + s[1].replace('65', estado.D.pct) + '</button>'; }).join('') + '<button type="button" data-evorot aria-pressed="' + rot + '" class="evo-rot' + (rot ? ' on' : '') + '">Valores nas bolinhas</button></div>' +
+      biSel('evo', EVO_NOME[dim] + ' para comparar', L.map(function (l) { return [String(l.k), l.nome]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'pt-BR'); }), quem.map(String));
+    var td = cx.querySelector('.msel-todos'); if (td && muitos) td.remove();
+    var refaz = function () { evoDesenha(el, 'v', dim, L, f); evoDesenha(el, 'q', dim, L, f); };
+    cx.querySelectorAll('[data-evo]').forEach(function (b) { b.onclick = function () { estado['evo_' + k] = b.dataset.evo; refaz(); }; });
+    cx.querySelector('[data-evorot]').onclick = function () { estado.evoRot = !rot; refaz(); };
+    biLigarSel(cx, function (x, v) { if (v.length > EVO_MAX) { aviso('Escolha até ' + EVO_MAX + ' para comparar. Fiquei com os ' + EVO_MAX + ' primeiros.', true); v = v.slice(0, EVO_MAX); } estado.evo[dim] = v; refaz(); });
+    /* a cor fica com a mesma loja/vendedor/produto enquanto ele estiver no gráfico */
+    var C = estado.evoCor[dim] || (estado.evoCor[dim] = {}), usadas = {}; Object.keys(C).forEach(function (n) { if (quem.indexOf(n) < 0) delete C[n]; else usadas[C[n]] = 1; });
+    quem.forEach(function (n) { if (C[n] == null) { var i = 0; while (usadas[i]) i++; C[n] = i; usadas[i] = 1; } });
+    var o = legenda(baseChart()); if (!din) { o = eixoQtd(o); } else o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + R(c.parsed.y); } };
+    o.scales.y.min = 0;
+    var topo = Math.max.apply(null, [0].concat(quem.map(function (n) { return Math.max.apply(null, [0].concat(ms.map(function (m) { return op[4](g[n + '|' + m] || z); }))); })));
+    if (din && topo < 1e6) { o._exato = 'R'; o.scales.y.ticks.callback = function (v) { return v % 1e5 ? R(v) : compactoEixo(v); }; } /* abaixo de R$ 10 mil: valor inteiro, sem repetir "5k" */
+    biGraf(id, { type: 'line', data: { labels: ms.map(biRotPer), datasets: quem.map(function (n) { var c = EVO_COR[C[n]]; return { label: d.n ? d.n(n) : n, data: ms.map(function (m) { return op[4](g[n + '|' + m] || z); }), borderColor: c, backgroundColor: c, pointStyle: EVO_FORMA[C[n] % 4], borderWidth: 2.5, pointRadius: 4, cubicInterpolationMode: 'monotone', semRotulo: !rot }; }) }, options: o });
+  }
   function abaRank(el, dim, tit, niveis, desc, extra) {
     var f = filtro(), fa = filtroAnt(), L = arvore(f, fa, niveis), sp = mesesSel().some(semPdf) && !MQ;
-    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', tit + ' — ' + rotPer(), desc + (MQ ? ' Dados do Questor.' : '') + (sp ? ' Diferença e PDFs - Consumidor Final ÷ Questor usam só os meses com os dois relatórios.' : ''), (extra || '') + tabela(DIMS[dim].t, colunasRank(), L, { g: soma(f).t, a: fa ? soma(fa).t : null })) + rkCard('v') + rkCard('q') + '</div>';
-    rkDesenha(el, 'v', L); rkDesenha(el, 'q', L);
+    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', tit + ' — ' + rotPer(), desc + (MQ ? ' Dados do Questor.' : '') + (sp ? ' Diferença e PDFs - Consumidor Final ÷ Questor usam só os meses com os dois relatórios.' : ''), (extra || '') + tabela(DIMS[dim].t, colunasRank(), L, { g: soma(f).t, a: fa ? soma(fa).t : null })) + evoCard('v') + evoCard('q') + rkCard('v') + rkCard('q') + '</div>';
+    evoDesenha(el, 'v', dim, L, f); evoDesenha(el, 'q', dim, L, f); rkDesenha(el, 'v', L); rkDesenha(el, 'q', L);
   }
   function vLojas(el) { abaRank(el, 'l', 'Lojas', ['l', 'e', 'p'], 'Clique numa loja para abrir por empresa, e na empresa para abrir por produto. Clique no título de uma coluna para ordenar.'); }
   function vProdutos(el) {
