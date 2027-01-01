@@ -1183,6 +1183,11 @@ main { max-width: none; padding-left: 22px; padding-right: 22px; }
 .nota-vend { margin: 0 0 12px; }
 @media (min-width: 1100px) { .vendas-filtros { gap: 7px !important; } .vendas-filtros .msel { min-width: 0; flex: 1 1 88px; } .vendas-filtros .msel-btn { min-width: 0; width: 100%; padding-left: 8px; padding-right: 8px; gap: 4px; } .vendas-filtros .seg button { padding-left: 8px; padding-right: 8px; } }
 .hero2 .h2-val + .h2-mini { margin-top: 18px; }
+/* texto abaixo do título dos gráficos e tabelas: maior */
+.card .card-cab .desc { font-size: 15.5px; line-height: 1.45; }
+.nota.nota-vend { font-size: 15px; line-height: 1.45; }
+/* "PDFs - Consumidor Final" é comprido: o título da coluna pode quebrar em duas linhas */
+table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height: 1.25; } .card.c6 table.bi-mat thead th.quebra { min-width: 0; }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -1228,7 +1233,7 @@ var CALC = (function () {
   var graficos = [], raiz = document.getElementById('app');
   var SECOES = [{ id: 'vendas', nome: 'Vendas', ic: '▤' }, { id: 'remuneracao', nome: 'Remuneração', ic: '$' }, { id: 'config', nome: 'Configurações', ic: '⚙' }];
   var SUBS = { config: [['acessos', 'Acessos'], ['conta', 'Minha conta']] };
-  var ABAS = [['geral', 'Visão geral'], ['lojas', 'Lojas'], ['produtos', 'Produtos'], ['comp', 'PDFs x Questor'], ['mes', 'Mês a mês']];
+  var ABAS = [['geral', 'Visão geral'], ['lojas', 'Lojas'], ['produtos', 'Produtos'], ['comp', 'PDFs - Consumidor Final x Questor'], ['mes', 'Mês a mês']];
   var EMP = ['JMJ', 'JSM'], NOME_EMP = ['Naturalle', 'Selecto'], COR_PDF = '#D9682A', COR_QST = '#2F4B7C';
   /* ===== peças copiadas do painel-diretoria (tools/extrair.py): filtros, gráficos, cartões, menu, acessos ===== */
   var $ = function (s, el) { return (el || document).querySelector(s); };
@@ -2182,7 +2187,7 @@ var CALC = (function () {
     var n = function (m) { return biRotPer(m); }, a = ms[0], b = ms[ms.length - 1], T = estado.D.meses, seg = T.indexOf(b) - T.indexOf(a) + 1 === ms.length;
     return ms.length === 1 ? MESES_NOME[+a.slice(5) - 1].toLowerCase() + '/' + a.slice(0, 4) : seg ? n(a) + ' a ' + n(b) : ms.length <= 4 ? ms.map(n).join(', ') : ms.length + ' meses (' + n(a) + ' a ' + n(b) + ')';
   }
-  var NOTA_V = ' Os PDFs do Cometa não trazem vendedor: a venda da loja conta para quem fez a última entrega nela até aquele mês.';
+  var NOTA_V = ' Os PDFs - Consumidor Final não trazem vendedor: a venda da loja conta para quem fez a última entrega nela até aquele mês.';
   function rotVend() { return estado.f.vends.length ? ' · ' + estado.f.vends.map(function (i) { return estado.D.vends[i]; }).join(', ') : ''; }
   function rotEmp() { return { todas: 'Naturalle + Selecto', JMJ: 'Naturalle', JSM: 'Selecto' }[estado.emp]; }
   function valR(g) { return MQ ? g.qv : estado.val === 'pr' ? g.pv * estado.D.pct / 100 : g.pv; }
@@ -2199,10 +2204,10 @@ var CALC = (function () {
   function desenharTela() {
     var D = estado.D; if (!D) return;
     graficos.forEach(function (g) { g.destroy(); }); graficos = []; fecharGaveta(); BI_LAZY = {};
-    var corpo = moldura(), pe = '<div class="rodape">' + esc(CFG.rodape || 'Painel Cometa · PDFs do Cometa e dados do Questor') + '</div>';
+    var corpo = moldura(), pe = '<div class="rodape">' + esc(CFG.rodape || 'Painel Cometa · PDFs - Consumidor Final e dados do Questor') + '</div>';
     if (estado.sec === 'remuneracao') { corpo.innerHTML = cabecalho('Remuneração'); return; }
     if (estado.sec === 'config') { corpo.innerHTML = cabecalho('Configurações') + abasSub('config') + '<div id="cfCorpo"></div>'; ligarSubs(corpo, 'config'); (estado.sub.config === 'conta' ? vConta : vAcessos)($('#cfCorpo')); corpo.insertAdjacentHTML('beforeend', pe); return; }
-    if (!D.meses.length) { corpo.innerHTML = cabecalho('Sem vendas') + vazio(ehVendedor() ? 'Ainda não há vendas nas suas lojas.' : 'A planilha ainda não tem vendas importadas. Salve os PDFs do Cometa e os CSVs do Questor na pasta do Drive.'); return; }
+    if (!D.meses.length) { corpo.innerHTML = cabecalho('Sem vendas') + vazio(ehVendedor() ? 'Ainda não há vendas nas suas lojas.' : 'A planilha ainda não tem vendas importadas. Salve os PDFs - Consumidor Final e os CSVs do Questor na pasta do Drive.'); return; }
     var soQ = !temPdfSel(); MQ = soQ || estado.val === 'qv';
     if (!ABAS.some(function (a) { return a[0] === estado.aba; })) estado.aba = 'geral';
     var f = estado.f, anos = anosSel(), temMes = {}; D.meses.forEach(function (m) { if (!anos.length || anos.indexOf(m.slice(0, 4)) >= 0) temMes[m.slice(5)] = 1; });
@@ -2221,7 +2226,7 @@ var CALC = (function () {
     fixarTopoVendas();
     $('#vLimpa').onclick = function () { estado.f = F0(); estado.emp = 'todas'; estado.val = 'pv'; desenhar(); };
     [['emp', 'emp'], ['val', 'val']].forEach(function (k) { corpo.querySelectorAll('[data-' + k[0] + ']').forEach(function (b) { b.onclick = function () { estado[k[1]] = b.dataset[k[0]]; if (k[0] === 'val') { var dq = estado.val === 'qv', iq = estado.ind === 'qq' || estado.ind === 'qv'; if (dq !== iq && estado.ind !== 'dif') estado.ind = dq ? 'qq' : 'pq'; } desenhar(); }; }); });
-    if (soQ) corpo.querySelectorAll('[data-val=pv],[data-val=pr]').forEach(function (b) { b.disabled = true; b.title = 'Disponível quando os PDFs do Cometa deste período forem enviados'; });
+    if (soQ) corpo.querySelectorAll('[data-val=pv],[data-val=pr]').forEach(function (b) { b.disabled = true; b.title = 'Disponível quando os PDFs - Consumidor Final deste período forem enviados'; });
     corpo.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { ir('vendas', b.dataset.aba); }; });
     var ba = $('#btAtualizar'); if (ba) ba.onclick = function () { ba.disabled = true; ba.textContent = 'Atualizando…'; carregarApi(); };
     $('#btPdf').onclick = function () { gerarPdf($('#btPdf')); }; $('#btCsv').onclick = baixarTabelas;
@@ -2236,7 +2241,7 @@ var CALC = (function () {
   function cor(v, t) { return v == null ? '—' : '<span class="' + (v < 0 ? 'delta-neg' : v > 0 ? 'delta-pos' : '') + '">' + t + '</span>'; }
   function vz(v, t) { return v ? t : '<span class="bi-0">—</span>'; }
   var raz = function (g) { return g.cq ? P(g.cp / g.cq * 100, 1) : '—'; }, dif = function (g) { return g.cp || g.cq ? cor(g.cp - g.cq, N(g.cp - g.cq)) : '—'; };
-  var C_QP = ['Qtde PDFs', function (g) { return vz(g.pq, N(g.pq)); }], C_QQ = ['Qtde Questor', function (g) { return vz(g.qq, N(g.qq)); }], C_DIF = ['Diferença', dif], C_RZ = ['PDFs ÷ Questor', raz];
+  var C_QP = ['Qtde PDFs - Consumidor Final', function (g) { return vz(g.pq, N(g.pq)); }], C_QQ = ['Qtde Questor', function (g) { return vz(g.qq, N(g.qq)); }], C_DIF = ['Diferença', dif], C_RZ = ['PDFs - Consumidor Final ÷ Questor', raz];
   var C_VQ = ['Valor Questor', function (g) { return vz(g.qv, R(g.qv)); }, 1];
   function colunasRank() {
     if (MQ) return [C_QQ, ['vs ano anterior', function (g, a) { return a && a.qq ? pct1((g.qq / a.qq - 1) * 100, true) : '—'; }], C_VQ, ['Faturamento', function (g) { return vz(g.qf, R(g.qf)); }, 1], ['Preço médio', function (g) { return g.qq ? R2(g.qv / g.qq) : '—'; }]].concat(temPdfSel() ? [C_QP, C_DIF, C_RZ] : []);
@@ -2250,7 +2255,7 @@ var CALC = (function () {
       if (l.fn) BI_LAZY[ch] = function () { return l.fn().map(function (f, j) { return lin(f, nv + 1, ch, ch + '_' + j); }).join(''); };
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + (nv ? ' data-de="' + pai + '"' : '') + (l.fn ? ' data-abre="' + ch + '" tabindex="0"' : '') + '><td class="bi-fixa">' + (nv ? '<span class="bi-recuo' + Math.min(nv, 2) + '">' + nome + '</span>' : nome) + '</td>' + cels(l) + '</tr>';
     };
-    return '<div class="bi-tab"><table class="bi-mat"><thead><tr><th class="bi-fixa">' + titulo + '</th>' + cols.map(function (c) { return '<th class="r' + (c[2] ? ' bi-tot' : '') + '">' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + linhas.map(function (l, i) { return lin(l, 0, '', id + i); }).join('') + (total ? '<tr class="forte"><td class="bi-fixa">Total</td>' + cels(total) + '</tr>' : '') + '</tbody></table></div>';
+    return '<div class="bi-tab"><table class="bi-mat"><thead><tr><th class="bi-fixa">' + titulo + '</th>' + cols.map(function (c) { return '<th class="r' + (c[2] ? ' bi-tot' : '') + (c[0].length > 10 ? ' quebra' : '') + '">' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + linhas.map(function (l, i) { return lin(l, 0, '', id + i); }).join('') + (total ? '<tr class="forte"><td class="bi-fixa">Total</td>' + cels(total) + '</tr>' : '') + '</tbody></table></div>';
   }
   var DIMS = {
     l: { t: 'Loja', k: function (x) { return x.l; }, f: 'l', n: function (k) { return estado.D.lojas[k]; } }, p: { t: 'Produto', k: function (x) { return x.p; }, f: 'p', n: function (k) { return estado.D.prods[k]; } },
@@ -2279,13 +2284,13 @@ var CALC = (function () {
       var ate = (D.arquivos || []).filter(function (a) { return a[0] === 'QUESTOR' && a[2] === m && / a \d/.test(a[3] || ''); }).map(function (a) { return a[3].split(' a ')[1]; }).sort()[0];
       l.push('<b>' + maiuscula(MESES_NOME[+m.slice(5) - 1].toLowerCase()) + '/' + m.slice(0, 4) + '</b>' + (es.length === 1 && estado.emp === 'todas' ? ' (' + NOME_EMP[es[0]] + ')' : '') + (ate ? ', com vendas do Questor até ' + esc(ate) : ''));
     });
-    return l.length ? '<p class="nota nota-vend">Aguardando os PDFs do Cometa: ' + l.join(' · ') + '. Os dados do Questor já aparecem; a venda nas lojas e a diferença entram quando os PDFs chegarem.</p>' : '';
+    return l.length ? '<p class="nota nota-vend">Aguardando os PDFs - Consumidor Final: ' + l.join(' · ') + '. Os dados do Questor já aparecem; a venda nas lojas e a diferença entram quando os PDFs - Consumidor Final chegarem.</p>' : '';
   }
   function avisosBase() {
     var D = estado.D, T = estado.A.tem, falta = [], ult = D.meses.slice(-6);
     if (ehVendedor()) return '';
     ult.forEach(function (m) { [0, 1].forEach(function (e) { if (estado.emp !== 'todas' && EMP[e] !== estado.emp) return; if (!T.P[e + m] && !T.Q[e + m]) falta.push('PDF e Questor ' + NOME_EMP[e] + ' de ' + biRotPer(m)); else if (!T.Q[e + m]) falta.push('Questor ' + NOME_EMP[e] + ' de ' + biRotPer(m)); }); });
-    return avisos((falta.length ? ['Relatórios que faltam: ' + falta.join(' · ') + '. Esses meses ficam fora da comparação PDFs x Questor.'] : []).concat(D.avisos));
+    return avisos((falta.length ? ['Relatórios que faltam: ' + falta.join(' · ') + '. Esses meses ficam fora da comparação PDFs - Consumidor Final x Questor.'] : []).concat(D.avisos.map(function (x) { return x.replace(/PDFs/g, 'PDFs - Consumidor Final'); })));
   }
   function vGeral(el) {
     var f = filtro(), t = soma(f).t, fa = filtroAnt(), a = fa ? soma(fa).t : null, ms = mesesSel(), r = t.cq ? t.cp / t.cq * 100 : null, ra = a && a.cq ? a.cp / a.cq * 100 : null, D = estado.D, d = t.cp - t.cq, msP = ms.filter(function (m) { return temDado('P', m); }), parc = msP.length && msP.length < ms.length;
@@ -2298,17 +2303,17 @@ var CALC = (function () {
     };
     var empCard = function (e) {
       var x = soma(filtro({ e: e })).t, y = fa ? soma(filtroAnt({ e: e })).t : null, l = function (n, v, c) { return '<tr><td class="nome">' + n + '</td><td class="r num"><b>' + v + '</b></td><td class="r num">' + (c || '—') + '</td></tr>'; }, p = function (k) { return y && y[k] && x[k] ? pct1((x[k] / y[k] - 1) * 100, true) : ''; };
-      return card(estado.emp === 'todas' ? 'c6' : 'c12', '<span class="dot" style="background:var(--c-' + (e ? 'jsm' : 'jmj') + ')"></span> ' + NOME_EMP[e] + ' (' + EMP[e] + ')', rotPer(), '<table><thead><tr><th>Indicador</th><th class="r">Total</th><th class="r">vs ano anterior</th></tr></thead><tbody>' + l('Quantidade (PDFs)', vz(x.pq, N(x.pq)), p('pq')) + l('Valor no Cometa', vz(x.pv, R(x.pv)), p('pv')) + l('Valor real (' + D.pct + '%)', vz(x.pv, R(x.pv * D.pct / 100)), p('pv')) + l('Quantidade (Questor)', vz(x.qq, N(x.qq)), p('qq')) + l('Valor no Questor', vz(x.qv, R(x.qv)), p('qv')) + l('Diferença PDFs − Questor', dif(x)) + l('PDFs ÷ Questor', raz(x)) + '</tbody></table>');
+      return card(estado.emp === 'todas' ? 'c6' : 'c12', '<span class="dot" style="background:var(--c-' + (e ? 'jsm' : 'jmj') + ')"></span> ' + NOME_EMP[e] + ' (' + EMP[e] + ')', rotPer(), '<table><thead><tr><th>Indicador</th><th class="r">Total</th><th class="r">vs ano anterior</th></tr></thead><tbody>' + l('Quantidade (PDFs - Consumidor Final)', vz(x.pq, N(x.pq)), p('pq')) + l('Valor no Cometa', vz(x.pv, R(x.pv)), p('pv')) + l('Valor real (' + D.pct + '%)', vz(x.pv, R(x.pv * D.pct / 100)), p('pv')) + l('Quantidade (Questor)', vz(x.qq, N(x.qq)), p('qq')) + l('Valor no Questor', vz(x.qv, R(x.qv)), p('qv')) + l('Diferença PDFs - Consumidor Final − Questor', dif(x)) + l('PDFs - Consumidor Final ÷ Questor', raz(x)) + '</tbody></table>');
     };
-    el.innerHTML = avisosBase() + notaSemPdf() + (estado.f.vends.length ? '<p class="nota nota-vend">' + NOTA_V + '</p>' : '') + '<div class="grade"><section class="card c12 heroi hero2"><div class="h2-head"><div class="h2-t">' + (MQ ? 'Vendido ao Cometa' : 'Vendido nas lojas Cometa') + ' · ' + rotPer(MQ ? ms : msP) + esc(rotVend()) + ' · ' + nomeVal() + '</div><div class="h2-pct">' + (r == null ? (msP.length ? 'sem Questor no período' : 'aguardando os PDFs') : P(r, 1) + ' do que foi entregue') + '</div></div><div class="h2-val num">' + R(valR(t)) + '</div>' +
-      (r == null && !msP.length ? '' : '<div class="bar2" role="img" aria-label="PDFs dividido por Questor: ' + P(r, 1) + '"><div class="fill f-' + cls + '" style="width:' + w.toFixed(2) + '%"></div>' + (ra != null ? '<div class="mk ant' + (ra > 90 ? ' edge-r' : '') + '" style="left:' + Math.min(100, ra).toFixed(2) + '%"><span class="mk-lbl">▲ ano anterior: ' + P(ra, 1) + '</span></div>' : '') + '</div>' +
-      '<div class="h2-row"><span>Barra: unidades vendidas nas lojas (PDFs) ÷ unidades entregues (Questor)</span><span>Escala: ' + N(t.cq) + ' unidades entregues</span></div>') +
-      (r == null ? '' : '<div class="h2-status s-' + cls + '"><i></i>' + (d < 0 ? N(-d) + ' unidades entregues a mais do que as lojas venderam' : N(d) + ' unidades vendidas a mais do que o entregue no período') + '</div><div class="h2-leg"><span><i style="background:#2F8A4F"></i>Verde: 95% ou mais</span><span><i style="background:#C8561F"></i>Laranja: de 80% a 95%</span><span><i style="background:#D2492E"></i>Vermelho: abaixo de 80%</span></div>') +
-      '<div class="h2-mini">' + (MQ ? mini('Faturamento (Questor)', R(t.qf), 'total das notas') : mini(estado.val === 'pr' ? 'Valor no Cometa' : 'Valor real (' + D.pct + '%)', R(estado.val === 'pr' ? t.pv : t.pv * D.pct / 100), estado.val === 'pr' ? 'preço cheio na loja' : 'a parte que a empresa recebe')) + mini(MQ ? 'Quantidade (Questor)' : 'Quantidade (PDFs)', N(qtR(t)), qa == null ? 'unidades' : pct1(qa) + ' no mesmo período', ud(qa)) + mini('Mesmo período do ano anterior', a ? R(valR(a)) : '—', va == null ? 'sem comparação' : pct1(va) + ' em valor', ud(va)) + '</div></section>' +
-      '<div class="kpis kp4c">' + kc('Quantidade nos PDFs', msP.length ? N(t.pq) : '—', msP.length ? vsAnt(t.pq, a && a.pq) + (parc ? ' · ' + rotPer(msP) : '') : 'aguardando os PDFs') + kc('Quantidade no Questor', N(t.qq), vsAnt(t.qq, a && a.qq) + (parc ? ' · ' + rotPer() : '')) + kc('Diferença PDFs − Questor', dif(t), 'nos meses com os dois relatórios') + (MQ ? kc('Preço médio no Questor', t.qq ? R2(t.qv / t.qq) : '—', a && a.qq && t.qq ? vsAnt(t.qv / t.qq, a.qv / a.qq) : '') : kc('Preço médio na loja', t.pq ? R2(t.pv / t.pq) : '—', a && a.pq && t.pq ? vsAnt(t.pv / t.pq, a.pv / a.pq) : '')) + '</div>' +
-      card('c12', 'Evolução - Valores', '<span data-evdesc></span> Pelo ' + nomeVal() + (MQ ? '.' : ', segundo os PDFs.'), '<div class="bi-evol-c" data-evc></div><div class="graf bi-evol"><canvas id="evV"></canvas></div>') +
-      card('c12', 'Evolução - Quantidades', '<span data-evdesc></span> ' + (MQ ? 'Unidades vendidas ao Cometa, segundo o Questor.' : 'Unidades vendidas nas lojas, segundo os PDFs.'), '<div class="bi-evol-c" data-evc></div><div class="graf bi-evol"><canvas id="evQ"></canvas></div>') +
-      card('c12', 'PDFs x Questor — mês a mês', 'Unidades vendidas nas lojas (PDFs) e unidades vendidas ao Cometa (Questor), ' + rotPer() + '.', '<div class="graf"><canvas id="gPQ"></canvas></div>') +
+    el.innerHTML = avisosBase() + notaSemPdf() + (estado.f.vends.length ? '<p class="nota nota-vend">' + NOTA_V + '</p>' : '') + '<div class="grade"><section class="card c12 heroi hero2"><div class="h2-head"><div class="h2-t">' + (MQ ? 'Vendido ao Cometa' : 'Vendido nas lojas Cometa') + ' · ' + rotPer(MQ ? ms : msP) + esc(rotVend()) + ' · ' + nomeVal() + '</div><div class="h2-pct">' + (r == null ? (msP.length ? 'sem Questor no período' : 'aguardando os PDFs - Consumidor Final') : P(r, 1) + ' do que foi entregue') + '</div></div><div class="h2-val num">' + R(valR(t)) + '</div>' +
+      (r == null && !msP.length ? '' : '<div class="bar2" role="img" aria-label="PDFs - Consumidor Final dividido por Questor: ' + P(r, 1) + '"><div class="fill f-' + cls + '" style="width:' + w.toFixed(2) + '%"></div>' + (ra != null ? '<div class="mk ant' + (ra > 90 ? ' edge-r' : '') + '" style="left:' + Math.min(100, ra).toFixed(2) + '%"><span class="mk-lbl">▲ ano anterior: ' + P(ra, 1) + '</span></div>' : '') + '</div>' +
+      '<div class="h2-row"><span>Barra: unidades vendidas nas lojas (PDFs - Consumidor Final) ÷ unidades entregues (Questor)</span><span>Escala: ' + N(t.cq) + ' unidades entregues</span></div>') +
+      (r == null ? '' : '<div class="h2-status s-' + cls + '"><i></i>' + (d < 0 ? N(-d) + ' vendidos no Questor a mais do que as lojas venderam pros consumidores finais (PDVs)' : N(d) + ' vendidos pelas lojas pros consumidores finais (PDVs) a mais do que foi vendido no Questor') + '</div><div class="h2-leg"><span><i style="background:#2F8A4F"></i>Verde: 95% ou mais</span><span><i style="background:#C8561F"></i>Laranja: de 80% a 95%</span><span><i style="background:#D2492E"></i>Vermelho: abaixo de 80%</span></div>') +
+      '<div class="h2-mini">' + (MQ ? mini('Faturamento (Questor)', R(t.qf), 'total das notas') : mini(estado.val === 'pr' ? 'Valor no Cometa' : 'Valor real (' + D.pct + '%)', R(estado.val === 'pr' ? t.pv : t.pv * D.pct / 100), estado.val === 'pr' ? 'preço cheio na loja' : 'a parte que a empresa recebe')) + mini(MQ ? 'Quantidade (Questor)' : 'Quantidade (PDFs - Consumidor Final)', N(qtR(t)), qa == null ? 'unidades' : pct1(qa) + ' no mesmo período', ud(qa)) + mini('Mesmo período do ano anterior', a ? R(valR(a)) : '—', va == null ? 'sem comparação' : pct1(va) + ' em valor', ud(va)) + '</div></section>' +
+      '<div class="kpis kp4c">' + kc('Quantidade nos PDFs - Consumidor Final', msP.length ? N(t.pq) : '—', msP.length ? vsAnt(t.pq, a && a.pq) + (parc ? ' · ' + rotPer(msP) : '') : 'aguardando os PDFs - Consumidor Final') + kc('Quantidade no Questor', N(t.qq), vsAnt(t.qq, a && a.qq) + (parc ? ' · ' + rotPer() : '')) + kc('Diferença PDFs - Consumidor Final − Questor', dif(t), 'nos meses com os dois relatórios') + (MQ ? kc('Preço médio no Questor', t.qq ? R2(t.qv / t.qq) : '—', a && a.qq && t.qq ? vsAnt(t.qv / t.qq, a.qv / a.qq) : '') : kc('Preço médio na loja', t.pq ? R2(t.pv / t.pq) : '—', a && a.pq && t.pq ? vsAnt(t.pv / t.pq, a.pv / a.pq) : '')) + '</div>' +
+      card('c12', 'Evolução - Valores', '<span data-evdesc></span> Pelo ' + nomeVal() + (MQ ? '.' : ', segundo os PDFs - Consumidor Final.'), '<div class="bi-evol-c" data-evc></div><div class="graf bi-evol"><canvas id="evV"></canvas></div>') +
+      card('c12', 'Evolução - Quantidades', '<span data-evdesc></span> ' + (MQ ? 'Unidades vendidas ao Cometa, segundo o Questor.' : 'Unidades vendidas nas lojas, segundo os PDFs - Consumidor Final.'), '<div class="bi-evol-c" data-evc></div><div class="graf bi-evol"><canvas id="evQ"></canvas></div>') +
+      card('c12', 'PDFs - Consumidor Final x Questor — mês a mês', 'Unidades vendidas nas lojas (PDFs - Consumidor Final) e unidades vendidas ao Cometa (Questor), ' + rotPer() + '.', '<div class="graf"><canvas id="gPQ"></canvas></div>') +
       (estado.emp === 'todas' ? empCard(0) + empCard(1) : empCard(EMP.indexOf(estado.emp))) + rk(MQ ? 'As 10 lojas que mais compram' : 'As 10 lojas que mais vendem', 'l') + rk('Os 10 produtos que mais vendem', 'p') + '</div>';
     evolucao(el); barrasPQ('gPQ', f, ms);
   }
@@ -2317,7 +2322,7 @@ var CALC = (function () {
   function eixoQtd(o) { o._qtd = true; o.scales.y.ticks.callback = function (v) { return qtdCurta(v); }; o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + N(c.parsed.y) + ' unid.'; } }; return o; }
   function barrasPQ(id, f, ms) {
     var g = soma(f, function (x) { return x.m; }).g, o = eixoQtd(legenda(baseChart())), z = CALC.zero(), ds = function (n, k, src, c) { return { label: n, data: ms.map(function (m) { return temDado(src, m) ? (g[m] || z)[k] : null; }), backgroundColor: c, maxBarThickness: 34, semRotulo: ms.length > 14 }; };
-    biGraf(id, { type: 'bar', data: { labels: ms.map(biRotPer), datasets: [ds('PDFs (vendido nas lojas)', 'pq', 'P', COR_PDF), ds('Questor (vendido ao Cometa)', 'qq', 'Q', COR_QST)] }, options: o });
+    biGraf(id, { type: 'bar', data: { labels: ms.map(biRotPer), datasets: [ds('PDFs - Consumidor Final (vendido nas lojas)', 'pq', 'P', COR_PDF), ds('Questor (vendido ao Cometa)', 'qq', 'Q', COR_QST)] }, options: o });
   }
   /* uma linha por ano, com os mesmos controles do painel-diretoria (usa todos os anos da base; Ano só decide o destaque) */
   function evolucao(el) {
@@ -2348,8 +2353,8 @@ var CALC = (function () {
   }
   function abaRank(el, dim, tit, niveis, desc, extra) {
     var f = filtro(), fa = filtroAnt(), L = arvore(f, fa, niveis), V = L.slice().sort(function (a, b) { return valR(b.g) - valR(a.g); }).filter(function (l) { return valR(l.g) > 0; }).slice(0, 15), sp = mesesSel().some(semPdf) && !MQ;
-    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', tit + ' — ' + rotPer(), desc + (MQ ? ' Dados do Questor.' : '') + (sp ? ' Diferença e PDFs ÷ Questor usam só os meses com os dois relatórios.' : ''), (extra || '') + tabela(DIMS[dim].t, colunasRank(), L, { g: soma(f).t, a: fa ? soma(fa).t : null })) +
-      card('c12', 'Ranking por ' + nomeVal(), (V.length < L.length ? 'As ' + V.length + ' primeiras posições' : 'Todas as posições') + ', ' + rotPer() + '.', '<div class="graf" style="height:' + Math.max(260, V.length * 32 + 44) + 'px"><canvas id="gRk"></canvas></div>') + '</div>';
+    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', tit + ' — ' + rotPer(), desc + (MQ ? ' Dados do Questor.' : '') + (sp ? ' Diferença e PDFs - Consumidor Final ÷ Questor usam só os meses com os dois relatórios.' : ''), (extra || '') + tabela(DIMS[dim].t, colunasRank(), L, { g: soma(f).t, a: fa ? soma(fa).t : null })) +
+      card('c12', 'Ranking por ' + nomeVal(), (V.length < L.length ? 'As ' + V.length + ' primeiras posições' : 'Todas as posições') + ', ' + rotPer(MQ ? null : mesesSel().filter(function (m) { return temDado('P', m); })) + '.', '<div class="graf" style="height:' + Math.max(260, V.length * 32 + 44) + 'px"><canvas id="gRk"></canvas></div>') + '</div>';
     ranking('gRk', V);
   }
   function vLojas(el) { abaRank(el, 'l', 'Lojas', ['l', 'e', 'p'], 'Clique numa loja para abrir por empresa, e na empresa para abrir por produto. Clique no título de uma coluna para ordenar.'); }
@@ -2362,19 +2367,19 @@ var CALC = (function () {
     var d = estado.dim, soP = !mesesSel().some(function (m) { return [0, 1].some(function (e) { return (estado.emp === 'todas' || EMP[e] === estado.emp) && estado.A.tem.P[e + m] && estado.A.tem.Q[e + m]; }); }), f = filtro();
     /* sem par: mês só com o Questor; aparece em cinza e fora do total (ou sozinho, quando nenhum mês escolhido tem os PDFs) */
     var so = function (g) { return !g.cp && !g.cq && g.qq; };
-    var cols = [['PDFs', function (g) { return so(g) ? '<span class="bi-0">aguardando</span>' : vz(g.cp, N(g.cp)); }], ['Questor', function (g) { return so(g) ? (soP ? N(g.qq) : '<span class="bi-0">' + N(g.qq) + '</span>') : vz(g.cq, N(g.cq)); }], C_DIF, ['PDFs ÷ Quest.', raz]];
+    var cols = [['PDFs - Consumidor Final', function (g) { return so(g) ? '<span class="bi-0">aguardando</span>' : vz(g.cp, N(g.cp)); }], ['Questor', function (g) { return so(g) ? (soP ? N(g.qq) : '<span class="bi-0">' + N(g.qq) + '</span>') : vz(g.cq, N(g.cq)); }], C_DIF, ['PDFs - Consumidor Final ÷ Quest.', raz]];
     var pega = function (ff, nv) { return arvore(ff, null, nv, function (x, y) { return y.g.cq - x.g.cq || y.g.qq - x.g.qq; }).filter(function (l) { return l.g.cp || l.g.cq || (l.g.qq && (soP || d === 'mes')); }); };
     var niveis = DIMS[d].per ? [d, 'l', 'p'] : d === 'v' ? ['v', 'l', 'mes'] : [d, 'mes'], sep = estado.emp === 'todas';
-    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', 'PDFs x Questor — ' + rotPer() + ' · ' + rotEmp(), 'Em unidades. PDFs = o que as lojas venderam. Questor = o que a empresa vendeu ao Cometa. ' + (soP ? 'Este período ainda não tem os PDFs: aparece só o Questor.' : 'O total soma só os meses que têm os dois relatórios da empresa' + (mesesSel().some(semPdf) ? '; mês só com o Questor aparece em cinza.' : '.')) + ' Clique numa linha para abrir ' + (DIMS[d].per || d === 'v' ? 'por loja.' : 'mês a mês.') + (d === 'v' || estado.f.vends.length ? NOTA_V : ''),
+    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', 'PDFs - Consumidor Final x Questor — ' + rotPer() + ' · ' + rotEmp(), 'Em unidades. PDFs - Consumidor Final = o que as lojas venderam. Questor = o que a empresa vendeu ao Cometa. ' + (soP ? 'Este período ainda não tem os PDFs - Consumidor Final: aparece só o Questor.' : 'O total soma só os meses que têm os dois relatórios da empresa' + (mesesSel().some(semPdf) ? '; mês só com o Questor aparece em cinza.' : '.')) + ' Clique numa linha para abrir ' + (DIMS[d].per || d === 'v' ? 'por loja.' : 'mês a mês.') + (d === 'v' || estado.f.vends.length ? NOTA_V : ''),
       modos('Ver por', 'dim', [['l', 'Loja'], ['v', 'Vendedor'], ['p', 'Produto'], ['li', 'Linha'], ['mes', 'Mês'], ['tri', 'Trimestre'], ['sem', 'Semestre'], ['ano', 'Ano']]) + tabela(DIMS[d].t, cols, pega(f, niveis), { g: soma(f).t })) +
       (sep ? [0, 1].map(function (e) { var fe = filtro({ e: e }); return card('c6', '<span class="dot" style="background:var(--c-' + (e ? 'jsm' : 'jmj') + ')"></span> Só ' + NOME_EMP[e] + ' (' + EMP[e] + ')', 'Mesma visão, só com esta empresa.', tabela(DIMS[d].t, cols, pega(fe, niveis), { g: soma(fe).t })); }).join('') : '') +
-      card('c12', 'PDFs x Questor — mês a mês', 'Unidades por mês, com os filtros escolhidos.', '<div class="graf"><canvas id="gPQ"></canvas></div>') + '</div>';
+      card('c12', 'PDFs - Consumidor Final x Questor — mês a mês', 'Unidades por mês, com os filtros escolhidos.', '<div class="graf"><canvas id="gPQ"></canvas></div>') + '</div>';
     barrasPQ('gPQ', f, mesesSel());
   }
 
   /* ---------- Mês a mês ---------- */
   function vMes(el) {
-    var I = { pq: ['Quantidade (PDFs)', function (g) { return g.pq; }, N], pv: ['Valor no Cometa', function (g) { return g.pv; }, R], pr: ['Valor real (' + estado.D.pct + '%)', function (g) { return g.pv * estado.D.pct / 100; }, R], qq: ['Quantidade (Questor)', function (g) { return g.qq; }, N], qv: ['Valor no Questor', function (g) { return g.qv; }, R], dif: ['Diferença', function (g) { return g.cp - g.cq; }, N] }, ind = temPdfSel() || estado.ind === 'qv' ? estado.ind : estado.ind === 'pv' || estado.ind === 'pr' ? 'qv' : 'qq', ms = mesesSel(), d = estado.dimMes, f = filtro(), dd = ind === 'dif'; I = I[ind];
+    var I = { pq: ['Quantidade (PDFs - Consumidor Final)', function (g) { return g.pq; }, N], pv: ['Valor no Cometa', function (g) { return g.pv; }, R], pr: ['Valor real (' + estado.D.pct + '%)', function (g) { return g.pv * estado.D.pct / 100; }, R], qq: ['Quantidade (Questor)', function (g) { return g.qq; }, N], qv: ['Valor no Questor', function (g) { return g.qv; }, R], dif: ['Diferença', function (g) { return g.cp - g.cq; }, N] }, ind = temPdfSel() || estado.ind === 'qv' ? estado.ind : estado.ind === 'pv' || estado.ind === 'pr' ? 'qv' : 'qq', ms = mesesSel(), d = estado.dimMes, f = filtro(), dd = ind === 'dif'; I = I[ind];
     var mostra = function (v) { return v == null || (!v && !dd) ? '<span class="bi-0">—</span>' : dd ? cor(v, N(v)) : I[2](v); };
     var monta = function (ff, nv) {
       var D1 = DIMS[nv[0]], g = soma(ff, function (x) { return D1.k(x) + '|' + x.m; }).g;
@@ -2385,7 +2390,7 @@ var CALC = (function () {
       });
     };
     var tm = soma(f, function (x) { return x.m; }), cols = ms.map(function (m) { return [biRotPer(m), function (g, a, l) { return mostra(l.m(m)); }]; }).concat([['Total', function (g) { return mostra(I[1](g)); }, 1]]);
-    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', I[0] + ' — mês a mês · ' + rotEmp(), (dd ? 'PDFs − Questor, em unidades, nos meses com os dois relatórios. ' : '') + 'Clique numa linha para abrir por ' + (d === 'v' ? 'loja' : 'empresa') + (d === 'e' ? ' e loja' : '') + '.' + (d === 'v' ? NOTA_V : ''), '<div class="bi-evol-l1">' + modos('Ver por', 'dimMes', [['l', 'Loja'], ['v', 'Vendedor'], ['p', 'Produto'], ['li', 'Linha'], ['e', 'Empresa']]) + modos('Mostrar', 'ind', [['pq', 'Quantidade PDFs'], ['pv', 'Valor no Cometa'], ['pr', 'Valor real'], ['qq', 'Quantidade Questor'], ['qv', 'Valor Questor'], ['dif', 'Diferença']], ind) + '</div>' + tabela(DIMS[d].t, cols, monta(f, d === 'e' ? ['e', 'l'] : d === 'v' ? ['v', 'l'] : [d, 'e']), { g: tm.t, m: function (m) { return tm.g[m] ? I[1](tm.g[m]) : null; } })) + '</div>';
+    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', I[0] + ' — mês a mês · ' + rotEmp(), (dd ? 'PDFs - Consumidor Final − Questor, em unidades, nos meses com os dois relatórios. ' : '') + 'Clique numa linha para abrir por ' + (d === 'v' ? 'loja' : 'empresa') + (d === 'e' ? ' e loja' : '') + '.' + (d === 'v' ? NOTA_V : ''), '<div class="bi-evol-l1">' + modos('Ver por', 'dimMes', [['l', 'Loja'], ['v', 'Vendedor'], ['p', 'Produto'], ['li', 'Linha'], ['e', 'Empresa']]) + modos('Mostrar', 'ind', [['pq', 'Quantidade PDFs - Consumidor Final'], ['pv', 'Valor no Cometa'], ['pr', 'Valor real'], ['qq', 'Quantidade Questor'], ['qv', 'Valor Questor'], ['dif', 'Diferença']], ind) + '</div>' + tabela(DIMS[d].t, cols, monta(f, d === 'e' ? ['e', 'l'] : d === 'v' ? ['v', 'l'] : [d, 'e']), { g: tm.t, m: function (m) { return tm.g[m] ? I[1](tm.g[m]) : null; } })) + '</div>';
   }
 
   /* ---------- baixar ---------- */
