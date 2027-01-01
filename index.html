@@ -1195,8 +1195,10 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 .abas-linha .abas-sub { font-size: 14px; }
 @media (min-width: 1621px) { .abas-linha { flex-wrap: nowrap; } }
 @media (min-width: 1621px) and (max-width: 1780px) { .leg-fontes { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 1px; font-size: 12.5px; padding: 0 4px 4px; } .leg-fontes i { width: 11px; height: 11px; } .topo .abas-linha nav.abas:not(.sub) button { padding-left: 13px; padding-right: 13px; } .abas-linha { column-gap: 10px; } }
+/* botões dos rankings (uma ou mais opções) */
+.rk-bts { margin: 0 0 10px; } .rk-bts button { display: inline-flex; align-items: center; gap: 7px; } .rk-bts button i { width: 12px; height: 12px; border-radius: 50%; flex: none; } .rk-bts button.on i { box-shadow: 0 0 0 2px #fff; } .rk-bts button:disabled { opacity: .45; cursor: not-allowed; }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="ceaf5dc8a7"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="17a8cc4b4e"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -2100,7 +2102,7 @@ var CALC = (function () {
       m.data.forEach(function (el, i) {
         var val = ds.data[i]; if (val == null || !val) return;
         if (linha && ar && (el.x < ar.left - 1 || el.x > ar.right + 1 || el.y < ar.top - 1 || el.y > ar.bottom + 1)) return; /* fora da área (zoom) */
-        var t = ch.options._qtd ? qtdCurta(val) : valorCurto(val);
+        var t = ch.options._exato ? (ch.options._exato === 'R' ? R(val) : N(val)) : ch.options._qtd ? qtdCurta(val) : valorCurto(val);
         if (ch.options._tot) t += '  /  ' + P(val / ch.options._tot * 100, 1); /* só no ranking de produtos */
         if (deitado) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, el.x + 6, el.y); }
         else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(t, el.x, el.y - (linha ? 7 : 5)); }
@@ -2240,8 +2242,8 @@ var CALC = (function () {
       desenhar();
     });
     fixarTopoVendas();
-    $('#vLimpa').onclick = function () { estado.f = F0(); estado.emp = 'todas'; estado.val = 'pv'; desenhar(); };
-    [['emp', 'emp'], ['val', 'val']].forEach(function (k) { corpo.querySelectorAll('[data-' + k[0] + ']').forEach(function (b) { b.onclick = function () { estado[k[1]] = b.dataset[k[0]]; if (k[0] === 'val') { var dq = estado.val === 'qv', iq = estado.ind === 'qq' || estado.ind === 'qv'; if (dq !== iq && estado.ind !== 'dif') estado.ind = dq ? 'qq' : 'pq'; } desenhar(); }; }); });
+    $('#vLimpa').onclick = function () { estado.f = F0(); estado.emp = 'todas'; estado.val = 'pv'; estado.rk_v = estado.rk_q = null; desenhar(); };
+    [['emp', 'emp'], ['val', 'val']].forEach(function (k) { corpo.querySelectorAll('[data-' + k[0] + ']').forEach(function (b) { b.onclick = function () { estado[k[1]] = b.dataset[k[0]]; if (k[0] === 'val') { estado.rk_v = estado.rk_q = null; var dq = estado.val === 'qv', iq = estado.ind === 'qq' || estado.ind === 'qv'; if (dq !== iq && estado.ind !== 'dif') estado.ind = dq ? 'qq' : 'pq'; } desenhar(); }; }); });
     if (soQ) corpo.querySelectorAll('[data-val=pv],[data-val=pr]').forEach(function (b) { b.disabled = true; b.title = 'Disponível quando os PDFs - Consumidor Final deste período forem enviados'; });
     corpo.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { ir('vendas', b.dataset.aba); }; });
     var ba = $('#btAtualizar'); if (ba) ba.onclick = function () { ba.disabled = true; ba.textContent = 'Atualizando…'; conferirVersao().then(function (trocou) { if (!trocou) carregarApi(); }); };
@@ -2362,16 +2364,41 @@ var CALC = (function () {
   var biEvolRedesenhar = null;
 
   /* ---------- Lojas e Produtos ---------- */
-  function ranking(id, L) {
-    var o = baseChart(); o.indexAxis = 'y'; o.scales.x.ticks.callback = function (v) { return compactoEixo(v); }; o.scales.y.ticks.callback = function (v) { return this.getLabelForValue(v); }; o.scales.y.grid = { display: false }; o.scales.x.grid = { color: cssVar('--grid') };
-    o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + R(c.parsed.x); } };
-    biGraf(id, { type: 'bar', data: { labels: L.map(function (l) { return l.nome; }), datasets: [{ label: maiuscula(nomeVal()), data: L.map(function (l) { return valR(l.g); }), backgroundColor: MQ ? COR_QST : COR_PDF, maxBarThickness: 22 }] }, options: o });
+  /* rankings: uma barra por opção ligada nos botões (uma ou mais), todas as posições */
+  var COR_REAL = '#1E9E8A';
+  var RK = {
+    v: { tit: 'Ranking por Valor', ops: [['pv', 'Cometa', COR_PDF, 'P', function (g) { return g.pv; }], ['pr', 'Real 65%', COR_REAL, 'P', function (g) { return g.pv * estado.D.pct / 100; }], ['qv', 'Questor', COR_QST, 'Q', function (g) { return g.qv; }]] },
+    q: { tit: 'Ranking por Quantidade', ops: [['pq', 'PDFs - Consumidor Final', COR_PDF, 'P', function (g) { return g.pq; }], ['qq', 'Questor', COR_QST, 'Q', function (g) { return g.qq; }]] }
+  };
+  function rkTem(o) { return mesesSel().some(function (m) { return temDado(o[3], m); }); }
+  /* opções ligadas: as que a pessoa escolheu; senão, a que combina com o filtro Valor do topo */
+  function rkSel(k) {
+    var pad = k === 'v' ? (MQ ? 'qv' : estado.val) : (MQ ? 'qq' : 'pq'), esc_ = estado['rk_' + k] || [pad], l = RK[k].ops.filter(function (o) { return esc_.indexOf(o[0]) >= 0 && rkTem(o); });
+    return l.length ? l : RK[k].ops.filter(rkTem).slice(0, 1);
+  }
+  function rkCard(k) { return card('c12', RK[k].tit, '<span data-rkd="' + k + '"></span>', '<div class="bi-modo rk-bts" data-rkb="' + k + '"></div><div class="graf rk-graf"><canvas id="gRk_' + k + '"></canvas></div>'); }
+  function rkDesenha(el, k, L) {
+    var sel = rkSel(k), id = 'gRk_' + k, cv = document.getElementById(id), ch = window.Chart && Chart.getChart(cv), din = k === 'v', o = baseChart();
+    if (ch) { ch.destroy(); graficos = graficos.filter(function (x) { return x !== ch; }); }
+    var V = L.filter(function (l) { return sel.some(function (s) { return s[4](l.g) > 0; }); }).sort(function (a, b) { return sel[0][4](b.g) - sel[0][4](a.g) || (sel[1] ? sel[1][4](b.g) - sel[1][4](a.g) : 0); });
+    var per = function (src) { return rotPer(mesesSel().filter(function (m) { return temDado(src, m); })); }, srcs = sel.map(function (s) { return s[3]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), p0 = per(srcs[0]);
+    el.querySelector('[data-rkd="' + k + '"]').textContent = 'Todas as posições (' + V.length + '), ' + (srcs.length > 1 && per(srcs[1]) !== p0 ? 'PDFs - Consumidor Final: ' + p0 + ' · Questor: ' + per(srcs[1]) : p0) + '.' + (sel.length > 1 ? ' Ordem: ' + sel[0][1] + '.' : '');
+    el.querySelector('[data-rkb="' + k + '"]').innerHTML = '<span>Mostrar</span>' + RK[k].ops.map(function (s) { var on = sel.indexOf(s) >= 0, tem = rkTem(s); return '<button type="button" data-rko="' + s[0] + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '"' + (tem ? '' : ' disabled title="Ainda não há este relatório no período"') + '><i style="background:' + s[2] + '"></i>' + s[1].replace('65', estado.D.pct) + '</button>'; }).join('');
+    el.querySelectorAll('[data-rkb="' + k + '"] button').forEach(function (b) { b.onclick = function () {
+      var l = sel.map(function (s) { return s[0]; }), i = l.indexOf(b.dataset.rko);
+      if (i >= 0) { if (l.length === 1) { aviso('Deixe pelo menos uma opção ligada.'); return; } l.splice(i, 1); } else l.push(b.dataset.rko);
+      estado['rk_' + k] = l; rkDesenha(el, k, L);
+    }; });
+    cv.parentNode.style.height = Math.max(180, V.length * (sel.length * 19 + 14) + 50) + 'px';
+    o.indexAxis = 'y'; o._exato = din ? 'R' : 'N'; o.scales.y.grid = { display: false }; o.scales.x.grid = { color: cssVar('--grid') };
+    o.scales.x.ticks.callback = function (v) { return din ? (v % 1e5 ? R(v) : compactoEixo(v)) : N(v); }; o.scales.y.ticks.callback = function (v) { var n = this.getLabelForValue(v); return window.innerWidth > 700 ? n : n.replace(/^(Cometa|Picole De|Picole) /, '').replace(/^(.{15}).{2,}$/, '$1…'); }; o.scales.y.ticks.autoSkip = false;
+    o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + (din ? R(c.parsed.x) : N(c.parsed.x) + ' unid.'); } };
+    biGraf(id, { type: 'bar', data: { labels: V.map(function (l) { return l.nome; }), datasets: sel.map(function (s) { return { label: s[1].replace('65', estado.D.pct), data: V.map(function (l) { return s[4](l.g); }), backgroundColor: s[2], maxBarThickness: 20, barPercentage: .92, categoryPercentage: .84 }; }) }, options: o });
   }
   function abaRank(el, dim, tit, niveis, desc, extra) {
-    var f = filtro(), fa = filtroAnt(), L = arvore(f, fa, niveis), V = L.slice().sort(function (a, b) { return valR(b.g) - valR(a.g); }).filter(function (l) { return valR(l.g) > 0; }).slice(0, 15), sp = mesesSel().some(semPdf) && !MQ;
-    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', tit + ' — ' + rotPer(), desc + (MQ ? ' Dados do Questor.' : '') + (sp ? ' Diferença e PDFs - Consumidor Final ÷ Questor usam só os meses com os dois relatórios.' : ''), (extra || '') + tabela(DIMS[dim].t, colunasRank(), L, { g: soma(f).t, a: fa ? soma(fa).t : null })) +
-      card('c12', 'Ranking por ' + nomeVal(), (V.length < L.length ? 'As ' + V.length + ' primeiras posições' : 'Todas as posições') + ', ' + rotPer(MQ ? null : mesesSel().filter(function (m) { return temDado('P', m); })) + '.', '<div class="graf" style="height:' + Math.max(260, V.length * 32 + 44) + 'px"><canvas id="gRk"></canvas></div>') + '</div>';
-    ranking('gRk', V);
+    var f = filtro(), fa = filtroAnt(), L = arvore(f, fa, niveis), sp = mesesSel().some(semPdf) && !MQ;
+    el.innerHTML = notaSemPdf() + '<div class="grade">' + card('c12', tit + ' — ' + rotPer(), desc + (MQ ? ' Dados do Questor.' : '') + (sp ? ' Diferença e PDFs - Consumidor Final ÷ Questor usam só os meses com os dois relatórios.' : ''), (extra || '') + tabela(DIMS[dim].t, colunasRank(), L, { g: soma(f).t, a: fa ? soma(fa).t : null })) + rkCard('v') + rkCard('q') + '</div>';
+    rkDesenha(el, 'v', L); rkDesenha(el, 'q', L);
   }
   function vLojas(el) { abaRank(el, 'l', 'Lojas', ['l', 'e', 'p'], 'Clique numa loja para abrir por empresa, e na empresa para abrir por produto. Clique no título de uma coluna para ordenar.'); }
   function vProdutos(el) {
