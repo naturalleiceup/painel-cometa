@@ -1204,7 +1204,7 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 .evo-bts .msel-pop { left: auto; right: 0; }
 @media (max-width: 700px) { .evo-bts .msel-pop { left: 0; right: auto; max-width: calc(100vw - 70px); min-width: 0; } .evo-bts .msel-pop.duas .msel-lista { grid-template-columns: 1fr; } .evo-graf { height: 440px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="3d05c57816"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="29fdbcae1e"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -1808,7 +1808,7 @@ var CALC = (function () {
     var porAno = biEvolPer() === 'ano', emDest = biEvolModo() === 'destaque', dest = emDest ? biEvolDest(as) : [];
     var col = biEvolModo() === 'barras', linhaAnos = !porAno && !col && (emDest || sempre);
     return '<div class="bi-evol-ctrl"><div class="bi-evol-l1"><div class="bi-modo"><span>Ver por</span>' + bp('mes', 'Mês') + bp('tri', 'Trimestre') + bp('ano', 'Ano') + '</div>' +
-      '<div class="bi-modo"><span>Mostrar</span>' + b('valores', 'Valores nas bolinhas') + b('limpas', 'Linhas limpas') + (porAno ? '' : b('destaque', 'Destaque')) + b('barras', 'Barras') + '</div></div>' +
+      '<div class="bi-modo"><span>Mostrar</span>' + b('valores', 'Valores nas bolinhas') + b('limpas', 'Linhas limpas') + (porAno ? '' : b('destaque', 'Destaque')) + b('barras', 'Colunas') + '</div></div>' +
       (linhaAnos ? '<div class="bi-evol-anos"><span>Anos em destaque</span>' + as.slice().map(function (a) { var on = dest.indexOf(a) >= 0; return '<button type="button" data-evano="' + a + '" class="' + (on ? 'on' : '') + '" style="--cor:' + corDoAno(+a) + '"><i></i>' + a + '</button>'; }).join('') +
         '<button type="button" class="bi-evol-todos' + (emDest && as.length && dest.length === as.length ? ' on' : '') + '" data-evtodos title="Marcar todos os anos">Todos</button>' +
         '<button type="button" class="bi-evol-limpa" data-evlimpa' + (dest.length ? '' : ' disabled') + ' title="Desmarcar todos os anos">✕ Limpar selecionados</button></div>' : '') + '</div>';
@@ -2378,7 +2378,7 @@ var CALC = (function () {
     if (ms.length === 1) {
       biEvolRedesenhar = null;
       el.querySelectorAll('[data-evc]').forEach(function (c) { c.innerHTML = ''; c.style.display = 'none'; });
-      el.querySelectorAll('[data-evdesc]').forEach(function (c) { c.textContent = 'Uma barra por ano, só o mês de ' + MESES_NOME[+ms[0] - 1].toLowerCase() + '.'; });
+      el.querySelectorAll('[data-evdesc]').forEach(function (c) { c.textContent = 'Uma coluna por ano, só o mês de ' + MESES_NOME[+ms[0] - 1].toLowerCase() + '.'; });
       barras('evV', 'v', 'mes'); barras('evQ', 'q', 'mes'); return;
     }
     EV_V.padrao = function () { return anosSel().length ? anosSel() : as.slice(-2); };
@@ -2391,7 +2391,7 @@ var CALC = (function () {
       muda('[data-evper]', function (b) { evA.st.per = b.dataset.evper; }); muda('[data-evmodo]', function (b) { evA.st.modo = b.dataset.evmodo; });
       muda('[data-evlimpa]', function () { evA.st.dest = []; }); muda('[data-evtodos]', function () { evA.st.modo = 'destaque'; evA.st.dest = as.slice(); });
       el.querySelectorAll('[data-evano]').forEach(function (b) { b.onclick = function () { if (biEvolModo() !== 'destaque') { evA.st.modo = 'destaque'; evA.st.dest = [b.dataset.evano]; biEvolGravar(); EV_V.redesenhar(); } else biEvolTrocarAno(b.dataset.evano, as); }; });
-      if (biEvolModo() === 'barras') { el.querySelectorAll('[data-evdesc]').forEach(function (c) { c.textContent = biEvolPer() === 'ano' ? 'Uma barra por ano (só os meses do filtro).' : 'Uma barra por ano, ' + (biEvolPer() === 'tri' ? 'por trimestre.' : 'mês a mês.'); }); barras('evV', 'v', biEvolPer()); barras('evQ', 'q', biEvolPer()); return; }
+      if (biEvolModo() === 'barras') { el.querySelectorAll('[data-evdesc]').forEach(function (c) { c.textContent = biEvolPer() === 'ano' ? 'Uma coluna por ano (só os meses do filtro).' : 'Uma coluna por ano, ' + (biEvolPer() === 'tri' ? 'por trimestre.' : 'mês a mês.'); }); barras('evV', 'v', biEvolPer()); barras('evQ', 'q', biEvolPer()); return; }
       biLinhasAnos('evV', ms, as, val('v'), legenda(baseChart())); biLinhasAnos('evQ', ms, as, val('q'), eixoQtd(legenda(baseChart())));
     };
     EV_V.redesenhar();
