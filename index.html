@@ -1208,7 +1208,7 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 .evo-l0 .msel-pop { left: auto; right: 0; } .evo-l0 button:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 700px) { .evo-l0 .msel { margin-left: 0; } .evo-l0 .msel-pop { left: 0; right: auto; max-width: calc(100vw - 70px); min-width: 0; } .evo-l0 .msel-pop.duas .msel-lista { grid-template-columns: 1fr; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="33d22bf704"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="37545645ba"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -1807,20 +1807,25 @@ var CALC = (function () {
   function biEvolDest(as) { if (Array.isArray(evA.st.dest) && !evA.st.dest.length) return []; var d = (evA.st.dest || []).filter(function (a) { return as.indexOf(a) >= 0; }); return d.length ? d : (evA.padrao ? evA.padrao(as) : as.slice(-2)); }
   function biEvolPer() { return evA.st.per === 'tri' || evA.st.per === 'ano' ? evA.st.per : 'mes'; }
   function biEvolTipo() { return evA.st.modo === 'colunas' ? 'coluna' : 'linha'; } /* "Colunas" no Mostrar troca as linhas por colunas */
+  /* em Colunas os botões de ano filtram o gráfico (sem escolha = todos); nas linhas eles só destacam */
+  function biEvolCols(as) { var l = (evA.st.cols || []).filter(function (a) { return as.indexOf(a) >= 0; }); return l.length ? l.sort() : as.slice(); }
+  /* com todos no gráfico, clicar num ano deixa só ele; depois, cada clique soma ou tira; o último fica (Todos ou Limpar trazem os demais) */
+  function anosClique(a, on, as) { if (on.length === as.length && as.length > 1) return [a]; var l = on.slice(), i = l.indexOf(a); if (i >= 0) l.splice(i, 1); else l.push(a); return !l.length ? [a] : l.length < as.length ? l.sort() : null; }
   function biEvolModo() { if (evA.st.modo === 'barras') evA.st.modo = 'colunas'; return biEvolPer() === 'ano' && evA.st.modo === 'destaque' ? 'valores' : evA.st.modo; }
   /* fixo (abas Lojas, Vendedor e Produtos): a linha dos anos escolhe os anos que entram no gráfico */
   function biEvolCtrl(as, sempre, fixo) {
     var b = function (m, t) { return '<button type="button" data-evmodo="' + m + '" class="' + ((fixo ? evA.st.modo : biEvolModo()) === m ? 'on' : '') + '">' + t + '</button>'; };
     var bp = function (m, t) { return '<button type="button" data-evper="' + m + '" class="' + (biEvolPer() === m ? 'on' : '') + '">' + t + '</button>'; };
-    var porAno = biEvolPer() === 'ano', emDest = biEvolModo() === 'destaque', dest = fixo ? fixo.on : emDest ? biEvolDest(as) : [];
-    var linhaAnos = fixo || (!porAno && (emDest || sempre));
+    var porAno = biEvolPer() === 'ano', emDest = biEvolModo() === 'destaque', colA = !fixo && biEvolTipo() === 'coluna', dest = fixo ? fixo.on : colA ? biEvolCols(as) : emDest ? biEvolDest(as) : [];
+    var linhaAnos = fixo || colA || (!porAno && (emDest || sempre));
     return '<div class="bi-evol-ctrl"><div class="bi-evol-l1"><div class="bi-modo"><span>Ver por</span>' + bp('mes', 'Mês') + bp('tri', 'Trimestre') + bp('ano', 'Ano') + '</div>' +
       '<div class="bi-modo"><span>Mostrar</span>' + b('valores', 'Valores nas bolinhas') + b('limpas', 'Linhas limpas') + (porAno && !fixo ? '' : b('destaque', 'Destaque')) + b('colunas', 'Colunas') + '</div></div>' +
-      (linhaAnos ? '<div class="bi-evol-anos"><span>' + (fixo ? 'Anos no gráfico' : 'Anos em destaque') + '</span>' + as.slice().map(function (a) { var on = dest.indexOf(a) >= 0; return '<button type="button" data-evano="' + a + '" class="' + (on ? 'on' : '') + '" style="--cor:' + (fixo ? '#C8561F' : corDoAno(+a)) + '"><i></i>' + a + '</button>'; }).join('') +
-        '<button type="button" class="bi-evol-todos' + ((fixo || emDest) && as.length && dest.length === as.length ? ' on' : '') + '" data-evtodos title="Marcar todos os anos">Todos</button>' +
-        '<button type="button" class="bi-evol-limpa" data-evlimpa' + (dest.length ? '' : ' disabled') + ' title="Desmarcar todos os anos">✕ Limpar selecionados</button></div>' : '') + '</div>';
+      (linhaAnos ? '<div class="bi-evol-anos"><span>' + (fixo || colA ? 'Anos no gráfico' : 'Anos em destaque') + '</span>' + as.slice().map(function (a) { var on = dest.indexOf(a) >= 0; return '<button type="button" data-evano="' + a + '" class="' + (on ? 'on' : '') + '" style="--cor:' + (fixo ? '#C8561F' : corDoAno(+a)) + '"><i></i>' + a + '</button>'; }).join('') +
+        '<button type="button" class="bi-evol-todos' + ((fixo || colA || emDest) && as.length && dest.length === as.length ? ' on' : '') + '" data-evtodos title="Marcar todos os anos">Todos</button>' +
+        '<button type="button" class="bi-evol-limpa" data-evlimpa' + ((colA ? biEvolCols(as).length < as.length : dest.length) ? '' : ' disabled') + ' title="Desmarcar todos os anos">✕ Limpar selecionados</button></div>' : '') + '</div>';
   }
   function biLinhasAnos(id, ms, as, valor0, o) {
+    if (biEvolTipo() === 'coluna') as = biEvolCols(as);
     var modo = biEvolModo(), per = biEvolPer(), dest = biEvolDest(as);
     /* trimestre: soma dos meses do filtro em cada trimestre; ano: uma linha só, com o total de cada ano */
     var soma = function (a, lista) { var t = null; lista.forEach(function (m) { var v = valor0(a, m); if (v != null) t = (t || 0) + v; }); return t; };
@@ -2292,7 +2297,7 @@ var CALC = (function () {
       desenhar();
     });
     fixarTopoVendas();
-    $('#vLimpa').onclick = function () { estado.f = F0(); estado.evo = {}; estado.evoCor = {}; estado.evoDest = {}; EV_D.st.anos = null; evA = EV_D; biEvolGravar(); estado.emp = 'todas'; estado.val = 'pv'; estado.rk_v = estado.rk_q = estado.evo_v = estado.evo_q = null; desenhar(); };
+    $('#vLimpa').onclick = function () { estado.f = F0(); estado.evo = {}; estado.evoCor = {}; estado.evoDest = {}; EV_D.st.anos = EV_D.st.cols = null; evA = EV_V; EV_V.st.cols = null; biEvolGravar(); evA = EV_D; biEvolGravar(); estado.emp = 'todas'; estado.val = 'pv'; estado.rk_v = estado.rk_q = estado.evo_v = estado.evo_q = null; desenhar(); };
     [['emp', 'emp'], ['val', 'val']].forEach(function (k) { corpo.querySelectorAll('[data-' + k[0] + ']').forEach(function (b) { b.onclick = function () { estado[k[1]] = b.dataset[k[0]]; if (k[0] === 'val') { estado.rk_v = estado.rk_q = estado.evo_v = estado.evo_q = null; var dq = estado.val === 'qv', iq = estado.ind === 'qq' || estado.ind === 'qv'; if (dq !== iq && estado.ind !== 'dif') estado.ind = dq ? 'qq' : 'pq'; } desenhar(); }; }); });
     if (soQ) corpo.querySelectorAll('[data-val=pv],[data-val=pr]').forEach(function (b) { b.disabled = true; b.title = 'Disponível quando os PDFs - Consumidor Final deste período forem enviados'; });
     corpo.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { ir('vendas', b.dataset.aba); }; });
@@ -2419,8 +2424,8 @@ var CALC = (function () {
       el.querySelectorAll('[data-evdesc]').forEach(function (c) { c.textContent = biEvolPer() === 'ano' ? 'Total de cada ano (só os meses do filtro).' : biEvolPer() === 'tri' ? 'Uma linha por ano, por trimestre.' : 'Uma linha por ano, mês a mês.'; if (biEvolTipo() === 'coluna') c.textContent = c.textContent.replace('Uma linha', 'Uma coluna'); });
       var muda = function (sel, fn) { el.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { fn(b); biEvolGravar(); EV_V.redesenhar(); }; }); };
       muda('[data-evper]', function (b) { evA.st.per = b.dataset.evper; }); muda('[data-evmodo]', function (b) { evA.st.modo = b.dataset.evmodo; });
-      muda('[data-evlimpa]', function () { evA.st.dest = []; }); muda('[data-evtodos]', function () { evA.st.modo = 'destaque'; evA.st.dest = as.slice(); });
-      el.querySelectorAll('[data-evano]').forEach(function (b) { b.onclick = function () { if (biEvolModo() !== 'destaque') { evA.st.modo = 'destaque'; evA.st.dest = [b.dataset.evano]; biEvolGravar(); EV_V.redesenhar(); } else biEvolTrocarAno(b.dataset.evano, as); }; });
+      muda('[data-evlimpa]', function () { if (biEvolTipo() === 'coluna') evA.st.cols = null; else evA.st.dest = []; }); muda('[data-evtodos]', function () { if (biEvolTipo() === 'coluna') { evA.st.cols = null; return; } evA.st.modo = 'destaque'; evA.st.dest = as.slice(); });
+      el.querySelectorAll('[data-evano]').forEach(function (b) { b.onclick = function () { evA = EV_V; if (biEvolTipo() === 'coluna') { evA.st.cols = anosClique(b.dataset.evano, biEvolCols(as), as); biEvolGravar(); EV_V.redesenhar(); } else if (biEvolModo() !== 'destaque') { evA.st.modo = 'destaque'; evA.st.dest = [b.dataset.evano]; biEvolGravar(); EV_V.redesenhar(); } else biEvolTrocarAno(b.dataset.evano, as); }; });
       biLinhasAnos('evV', ms, as, val('v'), legenda(baseChart())); biLinhasAnos('evQ', ms, as, val('q'), eixoQtd(legenda(baseChart())));
     };
     EV_V.redesenhar();
@@ -2491,13 +2496,13 @@ var CALC = (function () {
     liga('[data-evopor]', function (b) { st.por = b.dataset.evopor; }); liga('[data-evo]', function (b) { estado['evo_' + k] = b.dataset.evo; });
     liga('[data-evper]', function (b) { st.per = b.dataset.evper; }); liga('[data-evmodo]', function (b) { st.modo = b.dataset.evmodo; });
     if (porAno) {
-      liga('[data-evlimpa]', function () { st.dest = []; }); liga('[data-evtodos]', function () { st.modo = 'destaque'; st.dest = as.slice(); });
-      cx.querySelectorAll('[data-evano]').forEach(function (b) { b.onclick = function () { evA = EV_D; if (biEvolModo() !== 'destaque') { st.modo = 'destaque'; st.dest = [b.dataset.evano]; biEvolGravar(); EV_D.redesenhar(); } else biEvolTrocarAno(b.dataset.evano, as); }; });
+      liga('[data-evlimpa]', function () { if (biEvolTipo() === 'coluna') st.cols = null; else st.dest = []; }); liga('[data-evtodos]', function () { if (biEvolTipo() === 'coluna') { st.cols = null; return; } st.modo = 'destaque'; st.dest = as.slice(); });
+      cx.querySelectorAll('[data-evano]').forEach(function (b) { b.onclick = function () { evA = EV_D; if (biEvolTipo() === 'coluna') { st.cols = anosClique(b.dataset.evano, biEvolCols(as), as); biEvolGravar(); EV_D.redesenhar(); } else if (biEvolModo() !== 'destaque') { st.modo = 'destaque'; st.dest = [b.dataset.evano]; biEvolGravar(); EV_D.redesenhar(); } else biEvolTrocarAno(b.dataset.evano, as); }; });
     } else {
       /* sem escolha própria, valem os anos do filtro do topo: o botão Limpar volta para isso */
       var lim = cx.querySelector('[data-evlimpa]'); lim.disabled = !esc_.length; lim.title = 'Voltar aos anos do filtro do topo';
       liga('[data-evlimpa]', function () { st.anos = null; }); liga('[data-evtodos]', function () { st.anos = as.slice(); });
-      liga('[data-evano]', function (b) { var a = b.dataset.evano, l = on.slice(), i = l.indexOf(a); if (i >= 0) { if (l.length === 1) { aviso('Deixe pelo menos um ano no gráfico.'); return; } l.splice(i, 1); } else l.push(a); st.anos = l.sort(); });
+      liga('[data-evano]', function (b) { st.anos = anosClique(b.dataset.evano, on, as) || as.slice(); });
     }
     biLigarSel(cx, function (x, v) { estado.evo[dim] = v.length ? v : cx.querySelector('.msel-lista input:checked') ? '*' : []; EV_D.redesenhar(); }); /* tudo marcado = Todos; nada marcado = volta ao padrão */
     /* ---- gráfico ---- */
