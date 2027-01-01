@@ -1188,8 +1188,15 @@ main { max-width: none; padding-left: 22px; padding-right: 22px; }
 .nota.nota-vend { font-size: 15px; line-height: 1.45; }
 /* "PDFs - Consumidor Final" é comprido: o título da coluna pode quebrar em duas linhas */
 table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height: 1.25; } .card.c6 table.bi-mat thead th.quebra { min-width: 0; }
+/* legenda das fontes, repetida em todas as abas de Vendas */
+.leg-fontes { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13px; font-weight: 700; color: var(--text-secondary); margin: 0 auto; padding: 0 0 6px; }
+.leg-fontes span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .leg-fontes i { width: 13px; height: 13px; border-radius: 50%; flex: none; }
+@media (max-width: 700px) { .leg-fontes { margin: 0; padding: 0 0 6px; white-space: normal; } }
+.abas-linha .abas-sub { font-size: 14px; }
+@media (min-width: 1621px) { .abas-linha { flex-wrap: nowrap; } }
+@media (min-width: 1621px) and (max-width: 1780px) { .leg-fontes { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 1px; font-size: 12.5px; padding: 0 4px 4px; } .leg-fontes i { width: 11px; height: 11px; } .topo .abas-linha nav.abas:not(.sub) button { padding-left: 13px; padding-right: 13px; } .abas-linha { column-gap: 10px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script src="config.js"></script>
+<script>window.PAINEL_VERSAO="ceaf5dc8a7"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -1228,12 +1235,12 @@ var CALC = (function () {
   var CFG = window.PAINEL_CONFIG || {};
   var sessao = { token: null, me: null };
   var F0 = function () { return { anos: null, meses: [], lojas: [], prods: [], linhas: [], vends: [] }; };
-  var estado = { D: null, A: null, modo: 'api', sec: 'vendas', aba: 'geral', sub: {}, emp: 'todas', val: 'pv', f: F0(), dim: 'l', ind: 'pq', dimMes: 'l', vista: 'p' };
+  var estado = { D: null, A: null, modo: 'api', sec: 'vendas', aba: 'geral', sub: {}, emp: 'todas', val: 'pv', f: F0(), dim: 'l', ind: 'pq', dimMes: 'l', indV: 'v', vista: 'p' };
   var MQ = false; /* true = a tela analisa pelo Questor: a pessoa escolheu ou os meses ainda não têm os PDFs */
   var graficos = [], raiz = document.getElementById('app');
   var SECOES = [{ id: 'vendas', nome: 'Vendas', ic: '▤' }, { id: 'remuneracao', nome: 'Remuneração', ic: '$' }, { id: 'config', nome: 'Configurações', ic: '⚙' }];
   var SUBS = { config: [['acessos', 'Acessos'], ['conta', 'Minha conta']] };
-  var ABAS = [['geral', 'Visão geral'], ['lojas', 'Lojas'], ['produtos', 'Produtos'], ['comp', 'PDFs - Consumidor Final x Questor'], ['mes', 'Mês a mês']];
+  var ABAS = [['geral', 'Visão geral'], ['lojas', 'Lojas'], ['vendedor', 'Vendedor'], ['produtos', 'Produtos'], ['comp', 'PDFs - Consumidor Final x Questor'], ['mes', 'Mês a mês']];
   var EMP = ['JMJ', 'JSM'], NOME_EMP = ['Naturalle', 'Selecto'], COR_PDF = '#D9682A', COR_QST = '#2F4B7C';
   /* ===== peças copiadas do painel-diretoria (tools/extrair.py): filtros, gráficos, cartões, menu, acessos ===== */
   var $ = function (s, el) { return (el || document).querySelector(s); };
@@ -2125,10 +2132,19 @@ var CALC = (function () {
     } };
 
   /* ================= início ================= */
+  /* o navegador guarda a página por alguns minutos: se já existe versão nova no site, abre a nova (uma tentativa por versão) */
+  function conferirVersao() {
+    if (!window.PAINEL_VERSAO || !/^http/.test(location.protocol)) return Promise.resolve(false);
+    return fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var v = (t.match(/PAINEL_VERSAO="(\w+)"/) || [])[1]; if (!v || v === window.PAINEL_VERSAO || sessionStorage.getItem('cometa_versao') === v) return false;
+      sessionStorage.setItem('cometa_versao', v); location.replace(location.pathname + '?v=' + v + location.hash); return true;
+    }).catch(function () { return false; });
+  }
   function iniciar() {
     lerHash(); if (estado.sec !== 'vendas') { estado.sec = 'vendas'; estado.aba = 'geral'; }
     if (window.DADOS_EMBUTIDOS) { estado.modo = 'previa'; receber(window.DADOS_EMBUTIDOS); return; }
     if (!CFG.apiUrl) { raiz.innerHTML = '<div class="porta"><div class="caixa"><h1>Painel Cometa</h1><p>Falta o endereço do servidor no arquivo config.js.</p></div></div>'; return; }
+    conferirVersao();
     if (sessaoSalva()) carregarApi(); else telaLogin();
   }
   function telaLogin(erro) {
@@ -2217,7 +2233,7 @@ var CALC = (function () {
       biSel('anos', 'Ano', anosBase().reverse().map(function (a) { return [a, a]; }), anos) + biSel('meses', 'Mês', Object.keys(temMes).sort().map(function (m) { return [m, MESES_NOME[+m - 1]]; }), f.meses) +
       biSel('vends', 'Vendedores', ops(D.vends), f.vends) + biSel('lojas', 'Lojas', ops(D.lojas), f.lojas) + biSel('linhas', 'Linhas', ops(estado.A.linhasProd), f.linhas) + biSel('prods', 'Produtos', ops(D.prods), f.prods) +
       '<button type="button" class="bi-limpa" id="vLimpa" title="Limpar todos os filtros" aria-label="Limpar todos os filtros">↺<span class="txt"> Limpar</span></button></div>' +
-      '<div class="abas-linha"><nav class="abas">' + ABAS.map(function (a) { return '<button data-aba="' + a[0] + '" class="' + (estado.aba === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</nav><span class="abas-sub">Painel Cometa' + (quando ? ' · atualizado em ' + quando : '') + (estado.modo === 'previa' ? ' · prévia' : '') + '</span></div></div></header><main id="conteudo"></main>';
+      '<div class="abas-linha"><nav class="abas">' + ABAS.map(function (a) { return '<button data-aba="' + a[0] + '" class="' + (estado.aba === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</nav><span class="leg-fontes"><span><i style="background:' + COR_PDF + '"></i>PDFs - Consumidor Final (vendidos nas lojas)</span><span><i style="background:' + COR_QST + '"></i>Questor (vendido ao Cometa)</span></span><span class="abas-sub">' + (quando ? 'Atualizado em ' + quando : '') + (estado.modo === 'previa' ? ' · prévia' : '') + '</span></div></div></header><main id="conteudo"></main>';
     biLigarSel(raiz.querySelector('.topo'), function (id, v) {
       if (id === 'meses') { var velho = f.meses; f.meses = v; if (!mesesSel().length) { f.meses = velho; aviso('Nenhum mês com vendas nessa combinação de Ano e Mês.', true); return; } }
       else { f[id] = v; if (id === 'anos' && !mesesSel().length) f.meses = []; }
@@ -2228,9 +2244,9 @@ var CALC = (function () {
     [['emp', 'emp'], ['val', 'val']].forEach(function (k) { corpo.querySelectorAll('[data-' + k[0] + ']').forEach(function (b) { b.onclick = function () { estado[k[1]] = b.dataset[k[0]]; if (k[0] === 'val') { var dq = estado.val === 'qv', iq = estado.ind === 'qq' || estado.ind === 'qv'; if (dq !== iq && estado.ind !== 'dif') estado.ind = dq ? 'qq' : 'pq'; } desenhar(); }; }); });
     if (soQ) corpo.querySelectorAll('[data-val=pv],[data-val=pr]').forEach(function (b) { b.disabled = true; b.title = 'Disponível quando os PDFs - Consumidor Final deste período forem enviados'; });
     corpo.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { ir('vendas', b.dataset.aba); }; });
-    var ba = $('#btAtualizar'); if (ba) ba.onclick = function () { ba.disabled = true; ba.textContent = 'Atualizando…'; carregarApi(); };
+    var ba = $('#btAtualizar'); if (ba) ba.onclick = function () { ba.disabled = true; ba.textContent = 'Atualizando…'; conferirVersao().then(function (trocou) { if (!trocou) carregarApi(); }); };
     $('#btPdf').onclick = function () { gerarPdf($('#btPdf')); }; $('#btCsv').onclick = baixarTabelas;
-    var alvo = $('#conteudo'); ({ geral: vGeral, lojas: vLojas, produtos: vProdutos, comp: vComp, mes: vMes })[estado.aba](alvo);
+    var alvo = $('#conteudo'); ({ geral: vGeral, lojas: vLojas, produtos: vProdutos, vendedor: vVendedor, comp: vComp, mes: vMes })[estado.aba](alvo);
     biLigarAbrir(alvo); biOrdenaveis(alvo, 'table.bi-mat', estado.aba + ':'); ligarTamanhos(alvo, estado.aba);
     alvo.querySelectorAll('[data-modo]').forEach(function (b) { b.onclick = function () { estado[b.dataset.modo] = b.dataset.v; desenhar(); }; });
     alvo.insertAdjacentHTML('beforeend', pe);
@@ -2322,7 +2338,7 @@ var CALC = (function () {
   function eixoQtd(o) { o._qtd = true; o.scales.y.ticks.callback = function (v) { return qtdCurta(v); }; o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + N(c.parsed.y) + ' unid.'; } }; return o; }
   function barrasPQ(id, f, ms) {
     var g = soma(f, function (x) { return x.m; }).g, o = eixoQtd(legenda(baseChart())), z = CALC.zero(), ds = function (n, k, src, c) { return { label: n, data: ms.map(function (m) { return temDado(src, m) ? (g[m] || z)[k] : null; }), backgroundColor: c, maxBarThickness: 34, semRotulo: ms.length > 14 }; };
-    biGraf(id, { type: 'bar', data: { labels: ms.map(biRotPer), datasets: [ds('PDFs - Consumidor Final (vendido nas lojas)', 'pq', 'P', COR_PDF), ds('Questor (vendido ao Cometa)', 'qq', 'Q', COR_QST)] }, options: o });
+    biGraf(id, { type: 'bar', data: { labels: ms.map(biRotPer), datasets: [ds('PDFs - Consumidor Final (vendidos nas lojas)', 'pq', 'P', COR_PDF), ds('Questor (vendido ao Cometa)', 'qq', 'Q', COR_QST)] }, options: o });
   }
   /* uma linha por ano, com os mesmos controles do painel-diretoria (usa todos os anos da base; Ano só decide o destaque) */
   function evolucao(el) {
@@ -2349,7 +2365,7 @@ var CALC = (function () {
   function ranking(id, L) {
     var o = baseChart(); o.indexAxis = 'y'; o.scales.x.ticks.callback = function (v) { return compactoEixo(v); }; o.scales.y.ticks.callback = function (v) { return this.getLabelForValue(v); }; o.scales.y.grid = { display: false }; o.scales.x.grid = { color: cssVar('--grid') };
     o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + R(c.parsed.x); } };
-    biGraf(id, { type: 'bar', data: { labels: L.map(function (l) { return l.nome; }), datasets: [{ label: maiuscula(nomeVal()), data: L.map(function (l) { return valR(l.g); }), backgroundColor: COR_PDF, maxBarThickness: 22 }] }, options: o });
+    biGraf(id, { type: 'bar', data: { labels: L.map(function (l) { return l.nome; }), datasets: [{ label: maiuscula(nomeVal()), data: L.map(function (l) { return valR(l.g); }), backgroundColor: MQ ? COR_QST : COR_PDF, maxBarThickness: 22 }] }, options: o });
   }
   function abaRank(el, dim, tit, niveis, desc, extra) {
     var f = filtro(), fa = filtroAnt(), L = arvore(f, fa, niveis), V = L.slice().sort(function (a, b) { return valR(b.g) - valR(a.g); }).filter(function (l) { return valR(l.g) > 0; }).slice(0, 15), sp = mesesSel().some(semPdf) && !MQ;
@@ -2360,6 +2376,22 @@ var CALC = (function () {
   function vLojas(el) { abaRank(el, 'l', 'Lojas', ['l', 'e', 'p'], 'Clique numa loja para abrir por empresa, e na empresa para abrir por produto. Clique no título de uma coluna para ordenar.'); }
   function vProdutos(el) {
     var li = estado.vista === 'li'; abaRank(el, li ? 'li' : 'p', li ? 'Linhas de produto' : 'Produtos', li ? ['li', 'p', 'l'] : ['p', 'e', 'l'], li ? 'Clique numa linha para abrir por produto, e no produto para abrir por loja.' : 'Clique num produto para abrir por empresa, e na empresa para abrir por loja. Clique no título de uma coluna para ordenar.', modos('Ver por', 'vista', [['p', 'Produto'], ['li', 'Linha']]));
+  }
+
+  /* ---------- Vendedor ---------- */
+  function vVendedor(el) {
+    var f = filtro(), ms = mesesSel().filter(function (m) { return temDado(MQ ? 'Q' : 'P', m); }), q = estado.indV === 'q', val = q ? qtR : valR, fmt = function (v) { return v ? (q ? N(v) : R(v)) : '<span class="bi-0">—</span>'; };
+    abaRank(el, 'v', 'Vendedores', ['v', 'l', 'p'], 'Clique num vendedor para abrir por loja, e na loja para abrir por produto.' + NOTA_V);
+    var monta = function (ff, nv) {
+      var d = DIMS[nv[0]], g = soma(ff, function (x) { return d.k(x) + '|' + x.m; }).g;
+      return arvore(ff, null, nv.slice(0, 1), function (x, y) { return val(y.g) - val(x.g); }).filter(function (l) { return val(l.g); }).map(function (l) {
+        l.m = function (m) { var x = g[l.k + '|' + m]; return x ? val(x) : 0; };
+        if (nv.length > 1) l.fn = function () { var x = {}; x[d.f] = {}; x[d.f][l.k] = 1; return monta(Object.assign({}, ff, x), nv.slice(1)); };
+        return l;
+      });
+    };
+    var tm = soma(f, function (x) { return x.m; }), cols = ms.map(function (m) { return [biRotPer(m), function (g, a, l) { return fmt(l.m(m)); }]; }).concat([['Total', function (g) { return fmt(val(g)); }, 1]]);
+    el.querySelector('.grade').insertAdjacentHTML('beforeend', card('c12', 'Vendedores — mês a mês · ' + rotEmp(), (q ? 'Unidades' : maiuscula(nomeVal())) + (MQ ? ', segundo o Questor.' : ', segundo os PDFs - Consumidor Final.') + ' Clique num vendedor para abrir por loja.', modos('Mostrar', 'indV', [['v', 'Valor'], ['q', 'Quantidade']]) + tabela('Vendedor', cols, monta(f, ['v', 'l']), { g: tm.t, m: function (m) { return tm.g[m] ? val(tm.g[m]) : 0; } })));
   }
 
   /* ---------- PDFs x Questor ---------- */
