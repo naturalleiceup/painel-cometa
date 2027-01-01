@@ -1204,7 +1204,7 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 .evo-bts .msel-pop { left: auto; right: 0; }
 @media (max-width: 700px) { .evo-bts .msel-pop { left: 0; right: auto; max-width: calc(100vw - 70px); min-width: 0; } .evo-bts .msel-pop.duas .msel-lista { grid-template-columns: 1fr; } .evo-graf { height: 440px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="0d7ae6c82e"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="0d67f3505a"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -2211,7 +2211,7 @@ var CALC = (function () {
     var n = function (m) { return biRotPer(m); }, a = ms[0], b = ms[ms.length - 1], T = estado.D.meses, seg = T.indexOf(b) - T.indexOf(a) + 1 === ms.length;
     return ms.length === 1 ? MESES_NOME[+a.slice(5) - 1].toLowerCase() + '/' + a.slice(0, 4) : seg ? n(a) + ' a ' + n(b) : ms.length <= 4 ? ms.map(n).join(', ') : ms.length + ' meses (' + n(a) + ' a ' + n(b) + ')';
   }
-  var NOTA_V = ' Os PDFs - Consumidor Final não trazem vendedor: a venda da loja conta para quem fez a última entrega nela até aquele mês.';
+  var NOTA_V = ' Os PDFs - Consumidor Final não trazem vendedor: a venda da loja conta para quem atendia a loja no Questor naquele mês; quando o vendedor sai, as lojas passam para quem assumiu.';
   function rotVend() { return estado.f.vends.length ? ' · ' + estado.f.vends.map(function (i) { return estado.D.vends[i]; }).join(', ') : ''; }
   function rotEmp() { return { todas: 'Naturalle + Selecto', JMJ: 'Naturalle', JSM: 'Selecto' }[estado.emp]; }
   function valR(g) { return MQ ? g.qv : estado.val === 'pr' ? g.pv * estado.D.pct / 100 : g.pv; }
