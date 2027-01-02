@@ -1207,8 +1207,14 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 .evo-l0 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; margin: 8px 0 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--line); } .evo-l0 .bi-modo { margin-top: 0; padding-bottom: 2px; } .evo-l0 .msel { margin-left: auto; }
 .evo-l0 .msel-pop { left: auto; right: 0; } .evo-l0 button:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 700px) { .evo-l0 .msel { margin-left: 0; } .evo-l0 .msel-pop { left: 0; right: auto; max-width: calc(100vw - 70px); min-width: 0; } .evo-l0 .msel-pop.duas .msel-lista { grid-template-columns: 1fr; } }
+/* devoluções */
+.dev-kpis { grid-column: 1 / -1; }
+.dev-kpis.kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .dev-kpis.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+table.dev-nf td:not(.r), table.dev-nf th:not(.r) { text-align: left; }
+@media (max-width: 600px) { .dev-kpis .kpi { padding-left: 8px; padding-right: 8px; } .dev-kpis .kpi .val { font-size: 23px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="37545645ba"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="f0e36510c8"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -1227,9 +1233,10 @@ var CALC = (function () {
     l.forEach(function (x) { var n = (d.info[x.e + '|' + x.p] || [])[1] || 'Sem linha no cadastro'; if (ix[n] == null) { ix[n] = linhasProd.length; linhasProd.push(n); } x.li = ix[n]; });
     return { linhas: l, linhasProd: linhasProd, tem: tem, mesesPdf: d.meses.filter(function (m) { return tem.P['0' + m] || tem.P['1' + m]; }) };
   }
-  function zero() { return { pq: 0, pv: 0, qq: 0, qv: 0, qf: 0, cp: 0, cq: 0 }; }
-  function addAnt(a, x) { if (x.antP) { a.pq += x.pq; a.pv += x.pv; } if (x.antQ) { a.qq += x.qq; a.qv += x.qv; a.qf += x.qf; } if (x.par && x.antP && x.antQ) { a.cp += x.pq; a.cq += x.qq; } }
-  function add(a, x) { a.pq += x.pq; a.pv += x.pv; a.qq += x.qq; a.qv += x.qv; a.qf += x.qf; if (x.par) { a.cp += x.pq; a.cq += x.qq; } }
+  function zero() { return { pq: 0, pv: 0, qq: 0, qv: 0, qf: 0, cp: 0, cq: 0, nf: 0 }; }
+  function nota(a, x) { var s = a._n || (a._n = {}); if (!s[x.n]) { s[x.n] = 1; a.nf++; } } /* devoluções: cada nota conta uma vez */
+  function addAnt(a, x) { if (x.n) nota(a, x); if (x.antP) { a.pq += x.pq; a.pv += x.pv; } if (x.antQ) { a.qq += x.qq; a.qv += x.qv; a.qf += x.qf; } if (x.par && x.antP && x.antQ) { a.cp += x.pq; a.cq += x.qq; } }
+  function add(a, x) { if (x.n) nota(a, x); a.pq += x.pq; a.pv += x.pv; a.qq += x.qq; a.qv += x.qv; a.qf += x.qf; if (x.par) { a.cp += x.pq; a.cq += x.qq; } }
   /* f: {e: null|0|1, l, p, li: conjuntos {idx:1} ou null, meses: {'2026-01':1}} · por: função que devolve a chave do grupo */
   function somar(L, f, por) {
     var g = {}, t = zero(), mais = f.ant ? addAnt : add;
@@ -1250,7 +1257,7 @@ var CALC = (function () {
   var estado = { D: null, A: null, modo: 'api', sec: 'vendas', aba: 'geral', sub: {}, emp: 'todas', val: 'pv', f: F0(), dim: 'l', ind: 'pq', dimMes: 'l', indV: 'v', evo: {}, evoCor: {}, vista: 'p' };
   var MQ = false; /* true = a tela analisa pelo Questor: a pessoa escolheu ou os meses ainda não têm os PDFs */
   var graficos = [], raiz = document.getElementById('app');
-  var SECOES = [{ id: 'vendas', nome: 'Vendas', ic: '▤' }, { id: 'remuneracao', nome: 'Remuneração', ic: '$' }, { id: 'config', nome: 'Configurações', ic: '⚙' }];
+  var SECOES = [{ id: 'vendas', nome: 'Vendas', ic: '▤' }, { id: 'devolucoes', nome: 'Devoluções', ic: '↩' }, { id: 'remuneracao', nome: 'Remuneração', ic: '$' }, { id: 'config', nome: 'Configurações', ic: '⚙' }];
   var SUBS = { config: [['acessos', 'Acessos'], ['conta', 'Minha conta']] };
   var ABAS = [['geral', 'Visão geral'], ['lojas', 'Lojas'], ['vendedor', 'Vendedor'], ['produtos', 'Produtos'], ['comp', 'PDFs - Consumidor Final x Questor'], ['mes', 'Mês a mês']];
   var EMP = ['JMJ', 'JSM'], NOME_EMP = ['Naturalle', 'Selecto'], COR_PDF = '#D9682A', COR_QST = '#2F4B7C';
@@ -1465,7 +1472,7 @@ var CALC = (function () {
   var irTopo = false;
   var TAM_CHAVE = 'cometa.tamanhos.v1', TAM_COLS = [4, 6, 8, 12], tamFimArraste = 0;
   var MESES_NOME = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  var COR_ANO = { 2019: '#8E777F', 2020: '#3F7D52', 2021: '#6B4E9B', 2022: '#4E8FA8', 2023: '#7A8C3A', 2024: '#7A4FC9', 2025: '#A8245A', 2026: '#5B9A1F', 2027: '#D9A400', 2028: '#F07FB0', 2029: '#9C5A1E' };
+  var COR_ANO = { 2019: '#8E777F', 2020: '#3F7D52', 2021: '#3A3A3A', 2022: '#4E8FA8', 2023: '#B98A5E', 2024: '#7A4FC9', 2025: '#A8245A', 2026: '#5B9A1F', 2027: '#D9A400', 2028: '#F07FB0', 2029: '#9C5A1E' };
   document.addEventListener('click', function (e) { if (Date.now() - tamFimArraste < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
   function eu() { return sessao.me || { usuario: 'local', nome: 'Você', papel: 'admin', linhas: [], local: true }; }
   function ehVendedor() { return eu().papel === 'vendedor'; }
@@ -1542,7 +1549,7 @@ var CALC = (function () {
         var n = 0;
         return '<a href="#' + s.id + '" data-sec="' + s.id + '" class="' + (atual === s.id ? 'on' : '') + '"><i>' + s.ic + '</i><span>' + s.nome + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</a>';
       }).join('') + '</nav><div class="lat-pe">' + avatar(me.nome) + '<div><b>' + esc(me.nome) + '</b><span>' + ({ admin: 'Administrador', gestor: 'Gestor', vendedor: 'Vendedor' }[me.papel] || '') + (me.local ? ' · ' + (estado.modo === 'previa' ? 'prévia' : 'este computador') : '') + '</span></div>' +
-      (estado.modo === 'api' ? '<button class="lat-btn" id="btSair" title="Sair">⎋</button>' : '') + '</div></aside><div class="corpo' + (atual === 'bi' ? ' bi' : atual !== 'vendas' ? ' pl' : '') + '" id="corpo"></div></div>';
+      (estado.modo === 'api' ? '<button class="lat-btn" id="btSair" title="Sair">⎋</button>' : '') + '</div></aside><div class="corpo' + (atual === 'bi' ? ' bi' : atual !== 'vendas' && atual !== 'devolucoes' ? ' pl' : '') + '" id="corpo"></div></div>';
     $('#btMenu').onclick = function () { estado.menuFechado = !estado.menuFechado; raiz.querySelector('.app').classList.toggle('fechado', estado.menuFechado); };
     raiz.querySelectorAll('[data-sec]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); ir(a.dataset.sec); }; });
     var bs = $('#btSair'); if (bs) bs.onclick = function () { sairSessao(false); };
@@ -2187,6 +2194,152 @@ var CALC = (function () {
       ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x0 + 5, m.y + .5);
       ctx.restore();
     } };
+  /* =====================================================================
+     DEVOLUÇÕES · usa as mesmas peças de Vendas (filtros, tabelas, rankings e
+     gráficos) trocando os dados: pq = unidades, pv = valor e nf = notas distintas.
+     Freezers ficam fora das devoluções de produto e têm aba própria.
+     ===================================================================== */
+  var ehDev = false, CTX = { v: {}, d: {} }, COR_DEV = '#6B7785', RK_V = null;
+  var CH_CTX = ['D', 'A', 'f', 'emp', 'val', 'evo', 'evoCor', 'evoDest', 'rk_v', 'rk_q', 'evo_v', 'evo_q'];
+  var ABAS_DEV = [['geral', 'Visão geral'], ['lojas', 'Lojas'], ['produtos', 'Produtos'], ['notas', 'Notas fiscais'], ['freezers', 'Freezers']];
+  var MED = { q: ['Quantidade', 'Unidades devolvidas'], v: ['Valor (R$)', 'Valor devolvido'], n: ['Nº de notas', 'Notas de devolução'] };
+  var F_DEV = function () { return { anos: [], meses: [], lojas: [], prods: [], linhas: [], vends: [], outro: [] }; };
+  function abaAtual() { return ehDev ? estado.sub.devolucoes : estado.aba; }
+  function nomeAba() { var a = abaAtual(); return (ehDev ? 'Devoluções — ' : '') + (ehDev ? ABAS_DEV : ABAS).filter(function (x) { return x[0] === a; })[0][1]; }
+  function med() { return estado.fz ? 'n' : estado.med || 'q'; }
+  function unid() { return ehDev && med() === 'n' ? 'NFs' : 'unid.'; }
+  function dVal(g) { return med() === 'v' ? g.pv : med() === 'n' ? g.nf : g.pq; }
+  function dFmt(v) { return v ? med() === 'v' ? R(v) : N(v) : '<span class="bi-0">—</span>'; }
+  function dataBr(n) { n = String(n); return n.slice(6) + '/' + n.slice(4, 6) + '/' + n.slice(0, 4); }
+
+  /* pacote do robô → mesma forma dos dados de Vendas */
+  function prepararDev(d) {
+    var z = d.dev; if (!z || !z.l.length) { CTX.d.D = CTX.d.A = null; return; }
+    var P = [], F = [], min = 99999999, max = 0, l = z.l, ms = [], tem = { P: {}, Q: {} };
+    for (var i = 0; i < l.length; i += 9) {
+      var s = String(l[i + 1]); min = Math.min(min, l[i + 1]); max = Math.max(max, l[i + 1]);
+      (l[i + 7] ? F : P).push({ m: s.slice(0, 4) + '-' + s.slice(4, 6), dia: l[i + 1], e: l[i], n: [l[i], l[i + 1], l[i + 2], l[i + 3]].join('|'), nota: l[i + 2], l: l[i + 3], p: l[i + 4], pq: l[i + 5], pv: l[i + 6], qq: 0, qv: 0, qf: 0, v: 0, li: 0, antP: true, antQ: false, par: false });
+    }
+    for (var y = +String(min).slice(0, 4), m = +String(min).slice(4, 6), f = String(max).slice(0, 4) + '-' + String(max).slice(4, 6); ;) { var k = y + '-' + ('0' + m).slice(-2); if (k > f) break; ms.push(k); tem.P['0' + k] = tem.P['1' + k] = 1; if (++m > 12) { m = 1; y++; } }
+    var D = function (pr) { return { meses: ms, lojas: z.lojas, prods: pr, vends: [], info: {}, pct: 65, gerado: d.gerado, arquivos: [], avisos: [], log: [], dev: z, max: max }; }, A = function (x) { return { linhas: x, linhasProd: [], tem: tem, mesesPdf: ms }; };
+    CTX.d.DP = D(z.prods); CTX.d.AP = A(P); CTX.d.DF = D(z.freezers); CTX.d.AF = A(F); CTX.d.D = CTX.d.DP; CTX.d.A = CTX.d.AP;
+  }
+  /* entra e sai dos dados de devolução; cada lado lembra os próprios filtros */
+  function contexto(dev) {
+    if (dev === ehDev) return;
+    var sai = CTX[ehDev ? 'd' : 'v'], entra = CTX[dev ? 'd' : 'v'];
+    if (!RK_V) { RK_V = RK; CTX.v.ev = [EV_V.chave, EV_V.st, EV_D.chave, EV_D.st]; CTX.d.ev = ['cometa.dev.evol', evLer('cometa.dev.evol', { modo: 'destaque', dest: null, per: 'mes' }), 'cometa.dev.dim', evLer('cometa.dev.dim', { modo: 'valores', dest: null, per: 'ano', por: 'dim', anos: null })]; CTX.d.f = F_DEV(); CTX.d.emp = 'todas'; CTX.d.val = 'pv'; CTX.d.evo = {}; CTX.d.evoCor = {}; }
+    sai.ev = [EV_V.chave, EV_V.st, EV_D.chave, EV_D.st]; CH_CTX.forEach(function (k) { sai[k] = estado[k]; estado[k] = entra[k]; });
+    EV_V.chave = entra.ev[0]; EV_V.st = entra.ev[1]; EV_D.chave = entra.ev[2]; EV_D.st = entra.ev[3];
+    ehDev = dev; if (!dev) { RK = RK_V; if (estado.fz) { var f = CTX.d.f, o = f.prods; f.prods = f.outro; f.outro = o; estado.fz = false; } CTX.d.D = CTX.d.DP; CTX.d.A = CTX.d.AP; }
+  }
+
+  function telaDev(corpo, pe) {
+    if (!estado.D) { corpo.innerHTML = cabecalho('Devoluções') + vazio(ehVendedor() ? 'Não há devoluções nas suas lojas.' : 'Ainda não há devoluções importadas. Salve na pasta do Drive os dois CSVs do Questor "Relatório Fiscal Entradas Data/Produto" (Naturalle e Selecto).') + pe; return; }
+    var aba = estado.sub.devolucoes; if (!ABAS_DEV.some(function (a) { return a[0] === aba; })) aba = estado.sub.devolucoes = 'geral';
+    var fz = aba === 'freezers', f = estado.f; if (fz !== !!estado.fz) { var o = f.prods; f.prods = f.outro; f.outro = o; estado.fz = fz; }
+    estado.D = fz ? CTX.d.DF : CTX.d.DP; estado.A = fz ? CTX.d.AF : CTX.d.AP; MQ = false;
+    var D = estado.D, m = med(), anos = anosSel(), temMes = {}; D.meses.forEach(function (x) { if (!anos.length || anos.indexOf(x.slice(0, 4)) >= 0) temMes[x.slice(5)] = 1; });
+    RK = { v: { ops: [['pv', 'Devoluções', COR_DEV, 'P', function (g) { return g.pv; }]] }, q: { ops: [m === 'n' ? ['pq', 'Notas fiscais', COR_DEV, 'P', function (g) { return g.nf; }] : ['pq', 'Devoluções', COR_DEV, 'P', function (g) { return g.pq; }]] } };
+    corpo.innerHTML = '<header class="topo"><div class="topo-in"><div class="marca"><h1>Devoluções · Cometa</h1><div class="acoes"><button class="btn" id="btPdf" title="Baixa esta tela em PDF">⬇ Gerar PDF</button><button class="btn" id="btCsv" title="Baixa as tabelas desta aba para abrir no Excel">▦ Baixar tabelas</button>' + (estado.modo === 'api' ? '<button class="btn pri" id="btAtualizar">⟳ Atualizar dados</button>' : '') + '</div></div>' +
+      '<div class="bi-filtros vendas-filtros">' + segBt('Empresa', 'emp', [['todas', 'Todas'], ['JMJ', 'Naturalle', '--c-jmj'], ['JSM', 'Selecto', '--c-jsm']], estado.emp) + (fz || aba === 'notas' ? '' : segBt('Medida', 'med', [['q', MED.q[0]], ['v', MED.v[0]], ['n', MED.n[0]]], m)) +
+      biSel('anos', 'Ano', anosBase().reverse().map(function (a) { return [a, a]; }), anos) + biSel('meses', 'Mês', Object.keys(temMes).sort().map(function (x) { return [x, MESES_NOME[+x - 1]]; }), f.meses) +
+      biSel('lojas', 'Lojas', ops(D.lojas), f.lojas) + biSel('prods', fz ? 'Modelo de freezer' : 'Produtos', ops(D.prods), f.prods) +
+      '<button type="button" class="bi-limpa" id="vLimpa" title="Limpar todos os filtros" aria-label="Limpar todos os filtros">↺<span class="txt"> Limpar</span></button></div>' +
+      '<div class="abas-linha"><nav class="abas">' + ABAS_DEV.map(function (a) { return '<button data-aba="' + a[0] + '" class="' + (aba === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</nav><span class="abas-sub">Notas até ' + dataBr(D.max) + (estado.modo === 'previa' ? ' · prévia' : '') + '</span></div></div></header><main id="conteudo"></main>';
+    biLigarSel(raiz.querySelector('.topo'), function (id, v) {
+      var velho = f[id]; f[id] = v; if (id === 'anos' && !mesesSel().length) f.meses = [];
+      if (!mesesSel().length) { f[id] = velho; aviso('Nenhum mês com devoluções nessa combinação de Ano e Mês.', true); return; }
+      desenhar();
+    });
+    fixarTopoVendas();
+    $('#vLimpa').onclick = function () { estado.f = F_DEV(); estado.evo = {}; estado.evoCor = {}; estado.evoDest = {}; estado.emp = 'todas'; estado.med = 'q'; EV_D.st.anos = EV_D.st.cols = EV_V.st.cols = EV_V.st.dest = null; evA = EV_V; biEvolGravar(); evA = EV_D; biEvolGravar(); desenhar(); };
+    corpo.querySelectorAll('[data-emp]').forEach(function (b) { b.onclick = function () { estado.emp = b.dataset.emp; desenhar(); }; });
+    corpo.querySelectorAll('[data-med]').forEach(function (b) { b.onclick = function () { estado.med = b.dataset.med; desenhar(); }; });
+    corpo.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { ir('devolucoes', b.dataset.aba); }; });
+    ligarAcoes();
+    var alvo = $('#conteudo'); ({ geral: dGeral, lojas: dLojas, produtos: dProdutos, notas: dNotas, freezers: dFreezers })[aba](alvo);
+    biLigarAbrir(alvo); biOrdenaveis(alvo, 'table.bi-mat', 'dev:' + aba + ':'); ligarTamanhos(alvo, 'dev:' + aba);
+    corpo.insertAdjacentHTML('beforeend', pe);
+  }
+
+  /* ---------- tabela por período: um bloco com as duas empresas e um para cada uma ---------- */
+  function dPer() { return estado.devPer || 'ano'; }
+  function dChave(m) { return CALC.periodo(m, dPer()); }
+  function dRot(k) { return dPer() === 'mes' ? biRotPer(k) : k.replace(/^(\d\d)(\d\d) · (.*)$/, '$3/$2'); }
+  function dLinhas(ff, niveis, nv0) {
+    var d = DIMS[niveis[0]], g = soma(ff, function (x) { return d.k(x) + '|' + dChave(x.m); }).g, L = arvore(ff, null, [niveis[0]], function (a, b) { return dVal(b.g) - dVal(a.g) || (a.nome < b.nome ? -1 : 1); });
+    L.forEach(function (l) {
+      l.per = function (k) { var x = g[l.k + '|' + k]; return x ? dVal(x) : 0; };
+      if (!nv0) l.pos = 1 + L.filter(function (o) { return dVal(o.g) > dVal(l.g); }).length;
+      if (niveis.length > 1) l.fn = function () { var x = {}; x[d.f] = {}; x[d.f][l.k] = 1; return dLinhas(Object.assign({}, ff, x), niveis.slice(1), true); };
+    });
+    return L;
+  }
+  function dBlocos(dim, desc) {
+    var niveis = estado.fz ? ['l', 'p'] : dim === 'l' ? ['l', 'p'] : ['p', 'l'], vis = {}, Kt = [];
+    estado.A.linhas.forEach(function (x) { vis[x.m] = 1; }); mesesSel().forEach(function (m) { var k = dChave(m); if (vis[m] && Kt.indexOf(k) < 0) Kt.push(k); });
+    return (estado.emp === 'todas' ? [null, 0, 1] : [EMP.indexOf(estado.emp)]).map(function (e, i) {
+      var ff = filtro({ e: e }), L = dLinhas(ff, niveis), tp = soma(ff, function (x) { return dChave(x.m); }).g, t = soma(ff).t;
+      if (dim === 'l') L.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+      var cols = [['Classi&shy;ficação', function (g, a, l) { return l.pos ? '<b>' + l.pos + 'º</b>' : ''; }]].concat(Kt.map(function (k) { return [dRot(k), function (g, a, l) { return dFmt(l.per(k)); }]; })).concat([['Total', function (g) { return dFmt(dVal(g)); }, 1]]);
+      var nome = e == null ? 'Naturalle + Selecto' : '<span class="dot" style="background:var(--c-' + (e ? 'jsm' : 'jmj') + ')"></span> ' + NOME_EMP[e] + ' (' + EMP[e] + ')';
+      return card('c12', (estado.fz ? 'Freezers por loja' : dim === 'l' ? 'Lojas' : 'Produtos') + ' — ' + nome, (estado.fz ? 'Notas de devolução de freezer' : MED[med()][1]) + ', ' + rotPer() + '.' + (i ? '' : ' ' + desc), (i ? '' : modos('Ver por', 'devPer', [['mes', 'Mês'], ['tri', 'Trimestre'], ['sem', 'Semestre'], ['ano', 'Ano']], dPer())) + (L.length ? tabela(dim === 'l' ? 'Loja' : 'Produto', cols, L, { g: t, per: function (k) { return tp[k] ? dVal(tp[k]) : 0; } }) : vazio('Sem devoluções para os filtros escolhidos.')));
+    }).join('');
+  }
+  var NOTA_NF = ' Cada nota conta uma vez, não importa quantos itens tenha; por isso o total pode ser menor que a soma das linhas.';
+  function dMontar(el, dim, desc, fim) {
+    var k = med() === 'v' ? 'v' : 'q', n = dim === 'l' ? 'lojas' : 'produtos', t = estado.fz ? 'Notas de freezer' : MED[med()][1];
+    el.innerHTML = '<div class="grade">' + card('c12', 'Ranking de ' + n + ' · ' + t, '<span data-rkd="' + k + '"></span>', '<div class="bi-modo rk-bts" data-rkb="' + k + '" style="display:none"></div><div class="graf rk-graf"><canvas id="gRk_' + k + '"></canvas></div>') + dBlocos(dim, desc + (med() === 'n' && dim === 'p' ? NOTA_NF : '')) +
+      card('c12', 'Evolução · ' + t, '<span data-evod="' + k + '"></span>', '<div class="bi-evol-c" data-evob="' + k + '"></div><div class="graf bi-evol evo-graf"><canvas id="gEvo_' + k + '"></canvas></div>') + (fim || '') + '</div>';
+    rkDesenha(el, k, arvore(filtro(), null, [dim])); evolucaoDim(el, dim, [k]);
+  }
+  function dLojas(el) { dMontar(el, 'l', 'Lojas em ordem alfabética; Classificação 1º = a que mais devolveu. Clique numa loja para abrir por produto.'); }
+  function dProdutos(el) { dMontar(el, 'p', 'Do mais devolvido para o menos devolvido. Clique num produto para abrir por loja.'); }
+  function dFreezers(el) { dMontar(el, 'l', 'Lojas em ordem alfabética; Classificação 1º = a que mais devolveu. Clique numa loja para ver os modelos.', dCartaoNotas('Notas de freezer')); }
+
+  /* ---------- notas fiscais ---------- */
+  function dCartaoNotas(tit) {
+    var f = filtro(), o = {}, L = [], id = 'nf' + Math.random().toString(36).slice(2, 7), D = estado.D;
+    estado.A.linhas.forEach(function (x) { if (!f.meses[x.m] || (f.e != null && x.e !== f.e) || (f.l && !f.l[x.l]) || (f.p && !f.p[x.p])) return; var a = o[x.n]; if (!a) { a = o[x.n] = { x: x, q: 0, v: 0, it: [] }; L.push(a); } a.q += x.pq; a.v += x.pv; a.it.push(x); });
+    L.sort(function (a, b) { return b.x.dia - a.x.dia || b.v - a.v; });
+    var cel = function (t, c) { return '<td class="' + (c || '') + '">' + t + '</td>'; }, q = L.reduce(function (s, a) { return [s[0] + a.q, s[1] + a.v]; }, [0, 0]);
+    return card('c12', tit + ' — ' + rotPer(), plural(L.length, 'nota', 'notas') + ', da mais nova para a mais antiga. Clique numa nota para ver os itens.', L.length ? '<div class="bi-tab"><table class="bi-mat dev-nf"><thead><tr><th class="bi-fixa">Nota</th><th>Data</th><th>Loja</th><th>Empresa</th><th class="r">Itens</th><th class="r">Unidades</th><th class="r bi-tot">Valor</th></tr></thead><tbody>' + L.map(function (a, i) {
+      BI_LAZY[id + i] = function () { return a.it.slice().sort(function (x, y) { return y.pq - x.pq; }).map(function (x) { return '<tr class="bi-filho" data-de="' + id + i + '"><td class="bi-fixa"><span class="bi-recuo1">' + esc(D.prods[x.p]) + '</span></td><td></td><td></td><td></td><td></td>' + cel(N(x.pq), 'r num') + cel(R2(x.pv), 'r num bi-tot') + '</tr>'; }).join(''); };
+      return '<tr class="bi-pai" data-abre="' + id + i + '" tabindex="0"><td class="bi-fixa"><span class="bi-seta" aria-hidden="true">▸</span>' + Number(a.x.nota).toLocaleString('pt-BR') + '</td>' + cel(dataBr(a.x.dia), 'num') + cel(esc(D.lojas[a.x.l])) + cel('<span class="dot" style="background:var(--c-' + (a.x.e ? 'jsm' : 'jmj') + ')"></span> ' + NOME_EMP[a.x.e]) + cel(N(a.it.length), 'r num') + cel(N(a.q), 'r num') + cel(R2(a.v), 'r num bi-tot') + '</tr>';
+    }).join('') + '<tr class="forte"><td class="bi-fixa">Total</td><td></td><td></td><td></td><td></td>' + cel(N(q[0]), 'r num') + cel(R2(q[1]), 'r num bi-tot') + '</tr></tbody></table></div>' : vazio('Sem notas para os filtros escolhidos.'));
+  }
+  function dNotas(el) { el.innerHTML = '<div class="grade">' + dCartaoNotas('Notas de devolução') + '</div>'; }
+
+  /* ---------- visão geral ---------- */
+  /* devolvido ÷ vendido ao Cometa (Questor), só nos meses que têm os dois; loja e produto casam pelo nome */
+  function dTaxa(ms) {
+    var V = CTX.v, D = estado.D, f = filtro(), nl = {}, np = {}, din = med() === 'v', q = 0, d = 0, usa = {};
+    if (!V.D) return null; estado.f.lojas.forEach(function (i) { nl[D.lojas[i]] = 1; }); estado.f.prods.forEach(function (i) { np[D.prods[i]] = 1; });
+    V.A.linhas.forEach(function (x) { if (!f.meses[x.m] || !(x.qq || x.qv) || (f.e != null && x.e !== f.e) || (f.l && !nl[V.D.lojas[x.l]]) || (f.p && !np[V.D.prods[x.p]])) return; usa[x.m] = 1; q += din ? x.qv : x.qq; });
+    estado.A.linhas.forEach(function (x) { if (!usa[x.m] || (f.e != null && x.e !== f.e) || (f.l && !f.l[x.l]) || (f.p && !f.p[x.p])) return; d += din ? x.pv : x.pq; });
+    var u = Object.keys(usa).sort(); return q ? { p: d / q * 100, ms: u } : null;
+  }
+  function dGeral(el) {
+    var f = filtro(), fa = filtroAnt(), t = soma(f).t, a = fa ? soma(fa).t : null, ms = mesesSel(), m = med(), din = m === 'v', k = din ? 'V' : 'Q', z = estado.D.dev, tx = dTaxa(ms);
+    var ff = Object.assign({}, f, { p: null }), fz = CALC.somar(CTX.d.AF.linhas, ff).t, fzA = fa ? CALC.somar(CTX.d.AF.linhas, Object.assign({}, fa, { p: null })).t : null;
+    var cmp = function (v, b) { return a ? b ? '<span class="' + (v > b ? 'delta-neg' : 'delta-pos') + '">' + pct1((v / b - 1) * 100) + '</span> vs ano anterior' : 'sem devolução no ano anterior' : rotPer(); };
+    var rk = function (tit, dim) {
+      var L = arvore(f, fa, [dim], function (x, y) { return dVal(y.g) - dVal(x.g); }).filter(function (l) { return dVal(l.g) > 0; }).slice(0, 10), mx = Math.max.apply(null, [1].concat(L.map(function (l) { return dVal(l.g); }))), tt = dVal(t);
+      return card('c6', tit, MED[m][1] + ', ' + rotPer() + '.', L.length ? '<ol class="rk num-auto">' + L.map(function (l) { var s = [m === 'q' ? '' : N(l.g.pq) + ' unidades', m === 'n' ? '' : plural(l.g.nf, 'nota', 'notas')].filter(Boolean).join(' · '); return '<li><span class="pos"></span><span class="nm prod" title="' + esc(l.nome) + '">' + esc(l.nome) + '<small>' + s + '</small></span><span class="vl">' + (din ? R(dVal(l.g)) : N(dVal(l.g))) + '<small>' + P(dVal(l.g) / tt * 100, 1) + (m === 'n' && dim === 'p' ? ' das notas' : ' do total') + '</small></span><div class="rk-bar"><div style="width:' + (dVal(l.g) / mx * 100).toFixed(1) + '%;background:' + COR_DEV + '"></div></div></li>'; }).join('') + '</ol>' : vazio('Sem devoluções no período.'));
+    };
+    el.innerHTML = '<div class="grade"><div class="kpis kp4c dev-kpis">' + kc('Unidades devolvidas', N(t.pq), cmp(t.pq, a && a.pq)) + kc('Valor devolvido', R(t.pv), cmp(t.pv, a && a.pv)) + kc('Notas de devolução', N(t.nf), cmp(t.nf, a && a.nf)) + kc('Devolvido ÷ vendido ao Cometa', tx ? P(tx.p, 1) : '—', tx ? (din ? 'em valor' : 'em unidades') + ', Questor ' + rotPer(tx.ms) : 'o Questor do painel começa em jan/24') + kc('Notas de freezer', N(fz.nf), fzA ? N(fzA.nf) + ' no mesmo período do ano anterior' : 'contadas à parte, na aba Freezers') + '</div>' +
+      card('c12', 'Evolução · ' + MED[m][1], '<span data-evdesc></span>', '<div class="bi-evol-c" data-evc></div><div class="graf bi-evol"><canvas id="ev' + k + '"></canvas></div>') +
+      (estado.emp === 'todas' ? card('c12', 'Naturalle x Selecto · ' + MED[m][1], 'As duas empresas lado a lado, ' + rotPer() + '.', modos('Ver por', 'devPer', [['mes', 'Mês'], ['tri', 'Trimestre'], ['sem', 'Semestre'], ['ano', 'Ano']], dPer()) + '<div class="graf"><canvas id="gDevE"></canvas></div>') : '') +
+      rk('As 10 lojas que mais devolvem', 'l') + rk('Os 10 produtos mais devolvidos', 'p') + '</div>' +
+      (z.nFora ? '<p class="nota">' + plural(z.nFora, 'linha do relatório ficou', 'linhas do relatório ficaram') + ' de fora por ser compra feita no Cometa, e não devolução (pelo CFOP): ' + esc(z.fora.slice().sort().join(', ')) + '.</p>' : '');
+    evolucao(el); if (estado.emp === 'todas') dEmpresas(f, ms);
+  }
+  function dEmpresas(f, ms) {
+    var K = [], g = soma(f, function (x) { return x.e + '|' + dChave(x.m); }).g, din = med() === 'v', o = legenda(baseChart()); ms.forEach(function (m) { var k = dChave(m); if (K.indexOf(k) < 0) K.push(k); }); if (!din) o = eixoQtd(o); o._exato = din ? 'R' : 'N'; o.scales.y.min = 0;
+    biGraf('gDevE', { type: 'bar', data: { labels: K.map(dRot), datasets: [0, 1].map(function (e) { return { label: NOME_EMP[e] + ' (' + EMP[e] + ')', data: K.map(function (k) { var x = g[e + '|' + k]; return x ? dVal(x) : 0; }), backgroundColor: cssVar(e ? '--c-jsm' : '--c-jmj'), maxBarThickness: 60, semRotulo: K.length > 14 }; }) }, options: o });
+  }
+
 
   /* ================= início ================= */
   /* o navegador guarda a página por alguns minutos: se já existe versão nova no site, abre a nova (uma tentativa por versão) */
@@ -2233,7 +2386,7 @@ var CALC = (function () {
       telaLogin(e.message || 'Não consegui falar com o servidor. Confira a internet.');
     });
   }
-  function receber(d) { estado.D = d; estado.A = CALC.abrir(d); desenhar(); }
+  function receber(d) { contexto(false); prepararDev(d); estado.D = d; estado.A = CALC.abrir(d); desenhar(); }
 
   /* prévia: os acessos funcionam só na memória, para mostrar a tela */
   var PV = [];
@@ -2263,8 +2416,8 @@ var CALC = (function () {
   var NOTA_V = ' Os PDFs - Consumidor Final não trazem vendedor: a venda da loja conta para quem atendia a loja no Questor naquele mês; quando o vendedor sai, as lojas passam para quem assumiu.';
   function rotVend() { return estado.f.vends.length ? ' · ' + estado.f.vends.map(function (i) { return estado.D.vends[i]; }).join(', ') : ''; }
   function rotEmp() { return { todas: 'Naturalle + Selecto', JMJ: 'Naturalle', JSM: 'Selecto' }[estado.emp]; }
-  function valR(g) { return MQ ? g.qv : estado.val === 'pr' ? g.pv * estado.D.pct / 100 : g.pv; }
-  function qtR(g) { return MQ ? g.qq : g.pq; }
+  function valR(g) { return ehDev ? g.pv : MQ ? g.qv : estado.val === 'pr' ? g.pv * estado.D.pct / 100 : g.pv; }
+  function qtR(g) { return ehDev ? (med() === 'n' ? g.nf : g.pq) : MQ ? g.qq : g.pq; }
   function temPdfSel() { return mesesSel().some(function (m) { return temDado('P', m); }); }
   function semPdf(m) { return !temDado('P', m) && temDado('Q', m); }
   function nomeVal() { return MQ ? 'valor no Questor' : estado.val === 'pr' ? 'valor real (' + estado.D.pct + '%)' : 'valor no Cometa'; }
@@ -2275,9 +2428,11 @@ var CALC = (function () {
 
   /* ================= tela ================= */
   function desenharTela() {
-    var D = estado.D; if (!D) return;
+    var D = estado.D; if (!D && !CTX.v.D) return;
     graficos.forEach(function (g) { g.destroy(); }); graficos = []; fecharGaveta(); BI_LAZY = {};
     var corpo = moldura(), pe = '<div class="rodape">' + esc(CFG.rodape || 'Painel Cometa · PDFs - Consumidor Final e dados do Questor') + '</div>';
+    contexto(estado.sec === 'devolucoes' && !!CTX.v); D = estado.D;
+    if (ehDev) { telaDev(corpo, '<div class="rodape">Painel Cometa · Devoluções: Relatório Fiscal Entradas do Questor</div>'); return; }
     if (estado.sec === 'remuneracao') { corpo.innerHTML = cabecalho('Remuneração'); return; }
     if (estado.sec === 'config') { corpo.innerHTML = cabecalho('Configurações') + abasSub('config') + '<div id="cfCorpo"></div>'; ligarSubs(corpo, 'config'); (estado.sub.config === 'conta' ? vConta : vAcessos)($('#cfCorpo')); corpo.insertAdjacentHTML('beforeend', pe); return; }
     if (!D.meses.length) { corpo.innerHTML = cabecalho('Sem vendas') + vazio(ehVendedor() ? 'Ainda não há vendas nas suas lojas.' : 'A planilha ainda não tem vendas importadas. Salve os PDFs - Consumidor Final e os CSVs do Questor na pasta do Drive.'); return; }
@@ -2301,12 +2456,15 @@ var CALC = (function () {
     [['emp', 'emp'], ['val', 'val']].forEach(function (k) { corpo.querySelectorAll('[data-' + k[0] + ']').forEach(function (b) { b.onclick = function () { estado[k[1]] = b.dataset[k[0]]; if (k[0] === 'val') { estado.rk_v = estado.rk_q = estado.evo_v = estado.evo_q = null; var dq = estado.val === 'qv', iq = estado.ind === 'qq' || estado.ind === 'qv'; if (dq !== iq && estado.ind !== 'dif') estado.ind = dq ? 'qq' : 'pq'; } desenhar(); }; }); });
     if (soQ) corpo.querySelectorAll('[data-val=pv],[data-val=pr]').forEach(function (b) { b.disabled = true; b.title = 'Disponível quando os PDFs - Consumidor Final deste período forem enviados'; });
     corpo.querySelectorAll('[data-aba]').forEach(function (b) { b.onclick = function () { ir('vendas', b.dataset.aba); }; });
-    var ba = $('#btAtualizar'); if (ba) ba.onclick = function () { ba.disabled = true; ba.textContent = 'Atualizando…'; conferirVersao().then(function (trocou) { if (!trocou) carregarApi(); }); };
-    $('#btPdf').onclick = function () { gerarPdf($('#btPdf')); }; $('#btCsv').onclick = baixarTabelas;
+    ligarAcoes();
     var alvo = $('#conteudo'); ({ geral: vGeral, lojas: vLojas, produtos: vProdutos, vendedor: vVendedor, comp: vComp, mes: vMes })[estado.aba](alvo);
     biLigarAbrir(alvo); biOrdenaveis(alvo, 'table.bi-mat', estado.aba + ':'); ligarTamanhos(alvo, estado.aba);
     alvo.querySelectorAll('[data-modo]').forEach(function (b) { b.onclick = function () { estado[b.dataset.modo] = b.dataset.v; desenhar(); }; });
     alvo.insertAdjacentHTML('beforeend', pe);
+  }
+  function ligarAcoes() {
+    var ba = $('#btAtualizar'); if (ba) ba.onclick = function () { ba.disabled = true; ba.textContent = 'Atualizando…'; conferirVersao().then(function (trocou) { if (!trocou) carregarApi(); }); };
+    $('#btPdf').onclick = function () { gerarPdf($('#btPdf')); }; $('#btCsv').onclick = baixarTabelas;
   }
   function modos(rot, k, l, atual) { return '<div class="bi-modo"><span>' + rot + '</span>' + l.map(function (o) { return '<button type="button" data-modo="' + k + '" data-v="' + o[0] + '" class="' + ((atual || estado[k]) === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
 
@@ -2394,7 +2552,7 @@ var CALC = (function () {
   }
   function temDado(src, m) { return [0, 1].some(function (e) { return (estado.emp === 'todas' || EMP[e] === estado.emp) && estado.A.tem[src][e + m]; }); }
   function legenda(o) { o.plugins.legend = { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 12, font: { size: 13, weight: '700' } } }; return o; }
-  function eixoQtd(o) { o._qtd = true; o.scales.y.ticks.callback = function (v) { return qtdCurta(v); }; o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + N(c.parsed.y) + ' unid.'; } }; return o; }
+  function eixoQtd(o) { o._qtd = true; if (ehDev) o.scales.y.ticks.precision = 0; o.scales.y.ticks.callback = function (v) { return qtdCurta(v); }; o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + N(c.parsed.y) + ' ' + unid(); } }; return o; }
   function barrasPQ(id, f, ms) {
     var g = soma(f, function (x) { return x.m; }).g, o = eixoQtd(legenda(baseChart())), z = CALC.zero(), ds = function (n, k, src, c) { return { label: n, data: ms.map(function (m) { return temDado(src, m) ? (g[m] || z)[k] : null; }), backgroundColor: c, maxBarThickness: 34, semRotulo: ms.length > 14 }; };
     biGraf(id, { type: 'bar', data: { labels: ms.map(biRotPer), datasets: [ds('PDFs - Consumidor Final (vendidos nas lojas)', 'pq', 'P', COR_PDF), ds('Questor (vendido ao Cometa)', 'qq', 'Q', COR_QST)] }, options: o });
@@ -2414,7 +2572,7 @@ var CALC = (function () {
       biEvolRedesenhar = null;
       el.querySelectorAll('[data-evc]').forEach(function (c) { c.innerHTML = ''; c.style.display = 'none'; });
       el.querySelectorAll('[data-evdesc]').forEach(function (c) { c.textContent = 'Uma coluna por ano, só o mês de ' + MESES_NOME[+ms[0] - 1].toLowerCase() + '.'; });
-      umMes('evV', 'v', as, ms[0], val('v')); umMes('evQ', 'q', as, ms[0], val('q')); return;
+      if ($('#evV')) umMes('evV', 'v', as, ms[0], val('v')); if ($('#evQ')) umMes('evQ', 'q', as, ms[0], val('q')); return;
     }
     EV_V.padrao = function () { return anosSel().length ? anosSel() : as.slice(-2); };
     EV_V.redesenhar = biEvolRedesenhar = function () {
@@ -2426,7 +2584,7 @@ var CALC = (function () {
       muda('[data-evper]', function (b) { evA.st.per = b.dataset.evper; }); muda('[data-evmodo]', function (b) { evA.st.modo = b.dataset.evmodo; });
       muda('[data-evlimpa]', function () { if (biEvolTipo() === 'coluna') evA.st.cols = null; else evA.st.dest = []; }); muda('[data-evtodos]', function () { if (biEvolTipo() === 'coluna') { evA.st.cols = null; return; } evA.st.modo = 'destaque'; evA.st.dest = as.slice(); });
       el.querySelectorAll('[data-evano]').forEach(function (b) { b.onclick = function () { evA = EV_V; if (biEvolTipo() === 'coluna') { evA.st.cols = anosClique(b.dataset.evano, biEvolCols(as), as); biEvolGravar(); EV_V.redesenhar(); } else if (biEvolModo() !== 'destaque') { evA.st.modo = 'destaque'; evA.st.dest = [b.dataset.evano]; biEvolGravar(); EV_V.redesenhar(); } else biEvolTrocarAno(b.dataset.evano, as); }; });
-      biLinhasAnos('evV', ms, as, val('v'), legenda(baseChart())); biLinhasAnos('evQ', ms, as, val('q'), eixoQtd(legenda(baseChart())));
+      if ($('#evV')) biLinhasAnos('evV', ms, as, val('v'), legenda(baseChart())); if ($('#evQ')) biLinhasAnos('evQ', ms, as, val('q'), eixoQtd(legenda(baseChart())));
     };
     EV_V.redesenhar();
   }
@@ -2461,7 +2619,7 @@ var CALC = (function () {
     cv.parentNode.style.height = Math.max(180, V.length * (sel.length * 19 + 14) + 50) + 'px';
     o.indexAxis = 'y'; o._exato = din ? 'R' : 'N'; o.layout = { padding: { right: din ? 96 : 68 } }; o.scales.y.grid = { display: false }; o.scales.x.grid = { color: cssVar('--grid') };
     o.scales.x.ticks.callback = function (v) { return din ? (v % 1e5 ? R(v) : compactoEixo(v)) : N(v); }; o.scales.y.ticks.callback = function (v) { var n = this.getLabelForValue(v); return window.innerWidth > 700 ? n : n.replace(/^(Cometa|Picole De|Picole) /, '').replace(/^(.{15}).{2,}$/, '$1…'); }; o.scales.y.ticks.autoSkip = false;
-    o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + (din ? R(c.parsed.x) : N(c.parsed.x) + ' unid.'); } };
+    o.plugins.tooltip.callbacks = { label: function (c) { return ' ' + c.dataset.label + ': ' + (din ? R(c.parsed.x) : N(c.parsed.x) + ' ' + unid()); } };
     biGraf(id, { type: 'bar', data: { labels: V.map(function (l) { return l.nome; }), datasets: sel.map(function (s) { return { label: s[1].replace('65', estado.D.pct), data: V.map(function (l) { return s[4](l.g); }), backgroundColor: s[2], maxBarThickness: 20, barPercentage: .92, categoryPercentage: .84 }; }) }, options: o });
   }
   /* cores das linhas: nenhuma repete as das barras (laranja, azul e verde-azulado), que identificam Cometa, Questor e Real 65% */
@@ -2473,8 +2631,8 @@ var CALC = (function () {
   var EVO_UM = { l: 'loja', v: 'vendedor', p: 'produto', li: 'linha de produto' };
   function evoOp(k) { var t = RK[k].ops.filter(function (o) { return mesesSel([]).some(function (m) { return temDado(o[3], m); }); }), e = estado['evo_' + k], a = t.filter(function (o) { return o[0] === e; })[0]; return a || rkSel(k)[0] || t[0]; }
   function evoCard(k) { return card('c12', EVO_TIT[k], '<span data-evod="' + k + '"></span>', '<div class="bi-evol-c" data-evob="' + k + '"></div><div class="graf bi-evol evo-graf"><canvas id="gEvo_' + k + '"></canvas></div>'); }
-  function evolucaoDim(el, dim) {
-    var refaz = EV_D.redesenhar = function () { evoDesenha(el, 'v', dim); evoDesenha(el, 'q', dim); };
+  function evolucaoDim(el, dim, ks) {
+    var refaz = EV_D.redesenhar = function () { (ks || ['v', 'q']).forEach(function (k) { evoDesenha(el, k, dim); }); };
     EV_D.padrao = function (as) { return anosSel().length ? anosSel() : as.slice(-2); };
     refaz();
   }
@@ -2490,7 +2648,7 @@ var CALC = (function () {
     var quem = tds ? ord : sel.length ? sel : ord.slice(0, ord.length <= EVO_MAX ? EVO_MAX : 5), marc = porAno ? sel : quem.length === ord.length ? [] : quem, nomeDe = function (n) { return d.n ? d.n(n) : n; };
     /* ---- controles ---- */
     var cx = el.querySelector('[data-evob="' + k + '"]'), bt = function (at, v, t, lig, dis) { return '<button type="button" data-' + at + '="' + v + '" aria-pressed="' + lig + '" class="' + (lig ? 'on' : '') + '"' + (dis ? ' disabled title="Ainda não há este relatório no período"' : '') + '>' + t + '</button>'; };
-    cx.innerHTML = '<div class="evo-l0"><div class="bi-modo"><span>Comparar</span>' + bt('evopor', 'dim', EVO_NOME[dim], !porAno) + bt('evopor', 'ano', 'Anos', porAno) + '</div><div class="bi-modo"><span>' + (din ? 'Valor' : 'Quantidade') + '</span>' + RK[k].ops.map(function (s) { return bt('evo', s[0], s[1].replace('65', estado.D.pct), s === op, !todos.some(function (m) { return temDado(s[3], m); })); }).join('') + '</div>' +
+    cx.innerHTML = '<div class="evo-l0"><div class="bi-modo"><span>Comparar</span>' + bt('evopor', 'dim', EVO_NOME[dim], !porAno) + bt('evopor', 'ano', 'Anos', porAno) + '</div>' + (RK[k].ops.length < 2 ? '' : '<div class="bi-modo"><span>' + (din ? 'Valor' : 'Quantidade') + '</span>' + RK[k].ops.map(function (s) { return bt('evo', s[0], s[1].replace('65', estado.D.pct), s === op, !todos.some(function (m) { return temDado(s[3], m); })); }).join('') + '</div>') +
       biSel('evo', porAno ? 'Somar ' + EVO_NOME[dim].toLowerCase() : EVO_NOME[dim] + ' para comparar', L.map(function (l) { return [String(l.k), l.nome]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'pt-BR'); }), marc) + '</div>' + (porAno ? biEvolCtrl(as, true) : biEvolCtrl(as, true, { on: on }));
     var liga = function (q, fn) { cx.querySelectorAll(q).forEach(function (b) { b.onclick = function () { evA = EV_D; fn(b); biEvolGravar(); EV_D.redesenhar(); }; }); };
     liga('[data-evopor]', function (b) { st.por = b.dataset.evopor; }); liga('[data-evo]', function (b) { estado['evo_' + k] = b.dataset.evo; });
@@ -2506,7 +2664,7 @@ var CALC = (function () {
     }
     biLigarSel(cx, function (x, v) { estado.evo[dim] = v.length ? v : cx.querySelector('.msel-lista input:checked') ? '*' : []; EV_D.redesenhar(); }); /* tudo marcado = Todos; nada marcado = volta ao padrão */
     /* ---- gráfico ---- */
-    var fonte = (din ? 'Valor' : 'Unidades') + ' · ' + op[1].replace('65', estado.D.pct) + '.', diz = function (t) { el.querySelector('[data-evod="' + k + '"]').textContent = t; }, fem = /^li?$/.test(dim);
+    var fonte = ehDev ? (estado.fz ? 'Notas de freezer.' : MED[med()][1] + '.') : (din ? 'Valor' : 'Unidades') + ' · ' + op[1].replace('65', estado.D.pct) + '.', diz = function (t) { el.querySelector('[data-evod="' + k + '"]').textContent = t; }, fem = /^li?$/.test(dim);
     var o = legenda(baseChart()); if (!din) o = eixoQtd(o); cv.parentNode.style.height = '';
     var miudo = function (mx) { if (din && mx < 1e6) { o._exato = 'K'; o.scales.y.ticks.callback = function (v) { return v % 1e5 ? R(v) : compactoEixo(v); }; } }; /* abaixo de R$ 10 mil: valor inteiro, sem repetir "5k" */
     if (porAno) {
@@ -2621,7 +2779,7 @@ var CALC = (function () {
 
   /* ---------- baixar ---------- */
   function gerarPdf(bt) {
-    var fim = ocupado(bt, 'Gerando PDF…'), alvo = $('#conteudo'), aba = ABAS.filter(function (a) { return a[0] === estado.aba; })[0][1], cab = document.createElement('div'); cab.className = 'pdf-cab';
+    var fim = ocupado(bt, 'Gerando PDF…'), alvo = $('#conteudo'), aba = nomeAba(), cab = document.createElement('div'); cab.className = 'pdf-cab';
     cab.innerHTML = '<b>Painel Cometa — ' + aba + '</b> · ' + rotPer() + ' · ' + rotEmp() + esc(rotVend()) + ' · gerado em ' + new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
     alvo.insertBefore(cab, alvo.firstChild); document.body.classList.add('exportando');
     libs(['h2c', 'pdf']).then(function () { return html2canvas(alvo, { scale: 2, backgroundColor: cssVar('--bg'), useCORS: true, windowWidth: Math.max(1200, alvo.scrollWidth) }); }).then(function (c) { canvasParaPdf(c, nomeArq('Painel Cometa ' + aba), true); })
@@ -2630,7 +2788,7 @@ var CALC = (function () {
   function baixarTabelas() {
     var t = [].slice.call(document.querySelectorAll('#conteudo table')); if (!t.length) { aviso('Esta aba não tem tabela.', true); return; }
     var s = t.map(function (tb) { var h = tb.closest('.card').querySelector('h2'); return '"' + h.textContent.trim() + '"\r\n' + [].map.call(tb.rows, function (r) { return [].map.call(r.cells, function (c) { return '"' + c.textContent.replace(/[▸▾↕▲▼]/g, '').replace(/R\$/g, '').replace(/^\s*—\s*$/, '').replace(/\s+/g, ' ').trim().replace(/^[=@]/, "'$&").replace(/^\+/, '').replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n'); }).join('\r\n\r\n');
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + s], { type: 'text/csv' })); a.download = nomeArq('Painel Cometa ' + estado.aba) + '.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + s], { type: 'text/csv' })); a.download = nomeArq('Painel Cometa ' + (ehDev ? 'Devolucoes ' : '') + abaAtual()) + '.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-abre]')) e.target.click(); });
   iniciar();
