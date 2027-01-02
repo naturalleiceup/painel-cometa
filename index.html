@@ -1214,7 +1214,7 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 table.dev-nf td:not(.r), table.dev-nf th:not(.r) { text-align: left; }
 @media (max-width: 600px) { .dev-kpis .kpi { padding-left: 8px; padding-right: 8px; } .dev-kpis .kpi .val { font-size: 23px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="f0e36510c8"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="7e25c925c7"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -2260,6 +2260,7 @@ var CALC = (function () {
     ligarAcoes();
     var alvo = $('#conteudo'); ({ geral: dGeral, lojas: dLojas, produtos: dProdutos, notas: dNotas, freezers: dFreezers })[aba](alvo);
     biLigarAbrir(alvo); biOrdenaveis(alvo, 'table.bi-mat', 'dev:' + aba + ':'); ligarTamanhos(alvo, 'dev:' + aba);
+    alvo.querySelectorAll('[data-modo]').forEach(function (b) { b.onclick = function () { estado[b.dataset.modo] = b.dataset.v; desenhar(); }; });
     corpo.insertAdjacentHTML('beforeend', pe);
   }
 
@@ -2337,7 +2338,7 @@ var CALC = (function () {
   }
   function dEmpresas(f, ms) {
     var K = [], g = soma(f, function (x) { return x.e + '|' + dChave(x.m); }).g, din = med() === 'v', o = legenda(baseChart()); ms.forEach(function (m) { var k = dChave(m); if (K.indexOf(k) < 0) K.push(k); }); if (!din) o = eixoQtd(o); o._exato = din ? 'R' : 'N'; o.scales.y.min = 0;
-    biGraf('gDevE', { type: 'bar', data: { labels: K.map(dRot), datasets: [0, 1].map(function (e) { return { label: NOME_EMP[e] + ' (' + EMP[e] + ')', data: K.map(function (k) { var x = g[e + '|' + k]; return x ? dVal(x) : 0; }), backgroundColor: cssVar(e ? '--c-jsm' : '--c-jmj'), maxBarThickness: 60, semRotulo: K.length > 14 }; }) }, options: o });
+    biGraf('gDevE', { type: 'bar', data: { labels: K.map(dRot), datasets: [0, 1].map(function (e) { return { label: NOME_EMP[e] + ' (' + EMP[e] + ')', data: K.map(function (k) { var x = g[e + '|' + k]; return x ? dVal(x) : 0; }), backgroundColor: cssVar(e ? '--c-jsm' : '--c-jmj'), maxBarThickness: 60, semRotulo: K.length > 16 }; }) }, options: o });
   }
 
 
