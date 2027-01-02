@@ -1214,7 +1214,7 @@ table.bi-mat thead th.quebra { white-space: normal; min-width: 92px; line-height
 table.dev-nf td:not(.r), table.dev-nf th:not(.r) { text-align: left; }
 @media (max-width: 600px) { .dev-kpis .kpi { padding-left: 8px; padding-right: 8px; } .dev-kpis .kpi .val { font-size: 23px; } }
 </style></head><body><div id="app"><div class="carregando">Carregando…</div></div><noscript>Ative o JavaScript para usar o painel.</noscript>
-<script>window.PAINEL_VERSAO="a9fdd25548"</script><script src="config.js"></script>
+<script>window.PAINEL_VERSAO="944fd804b0"</script><script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 /* CÁLCULOS do painel (sem tela): recebe o pacote do robô e soma por filtro */
@@ -2113,7 +2113,8 @@ var CALC = (function () {
   function biGraf(id, cfg) {
     var o = cfg.options = cfg.options || {}, pad = o.layout && o.layout.padding || {};
     if (typeof pad === 'number') pad = { top: pad, right: pad, bottom: pad, left: pad };
-    if (o.indexAxis === 'y') pad.right = Math.max(pad.right || 0, 64); else pad.top = Math.max(pad.top || 0, o._rotVert ? 34 : 18); /* colunas: espaço para o valor em pé */
+    if (ehDev && o._rotVert) o._horiz = true; /* Devoluções: número sempre deitado em cima da coluna */
+    if (o.indexAxis === 'y') pad.right = Math.max(pad.right || 0, 64); else pad.top = Math.max(pad.top || 0, o._horiz ? 30 : o._rotVert ? 34 : 18); /* colunas: espaço para o valor em pé */
     o.layout = Object.assign({}, o.layout, { padding: pad });
     /* letras maiores e mais escuras nos eixos e no balão das Análises BI */
     var tinta = cssVar('--text-primary');
@@ -2147,12 +2148,25 @@ var CALC = (function () {
   var EV_V = { chave: 'cometa.vendas.evol', st: evLer('cometa.vendas.evol', { modo: 'valores', dest: null, per: (function () { try { return localStorage.getItem('cometa.vendas.evolper'); } catch (e) { return null; } })() }), redesenhar: null, padrao: null };
   var evA = EV_V;
   var ESC_Y = {}, ESC_PAR = {};
+  /* colunas com o número deitado: inteiro quando cabe em todas; senão arredondado para uma casa (7,8k).
+     Se dois números se encostam, o segundo sobe uma linha; se ainda assim não couber (ou a coluna for fina demais, no celular), fica só no balão */
+  function rotHoriz(ch, cabe) {
+    var ctx = ch.ctx, op = ch.options, ar = ch.chartArea, L = [], postos = [], din = op._exato === 'R' || op._exato === 'K' || (!op._exato && !op._qtd);
+    var curto = function (v) { var x = din ? v / 100 : v, a = Math.abs(x), f = function (n) { return n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }; return a >= 999950 ? f(x / 1e6) + 'M' : a >= 1000 ? f(x / 1e3) + 'k' : Math.round(x).toLocaleString('pt-BR'); };
+    ch.data.datasets.forEach(function (ds, di) { var m = ch.getDatasetMeta(di); if (m.hidden || !ch.isDatasetVisible(di) || ds.semRotulo) return; m.data.forEach(function (el, i) { var v = ds.data[i]; if (!v || (el.width || 0) < 8 || el.y < ar.top - 1 || el.y > ar.bottom + 1) return; L.push({ x: el.x, y: el.y - 4, t: cabe ? (op._exato === 'R' || din ? R(v) : N(v)) : curto(v) }); }); });
+    L.sort(function (a, b) { return a.x - b.x; }); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
+    L.forEach(function (l) {
+      var w = ctx.measureText(l.t).width / 2 + 1, x = Math.min(Math.max(l.x, ar.left + w), ch.width - w), bate = function (y) { return postos.filter(function (p) { return Math.abs(p.x - x) < p.w + w && Math.abs(p.y - y) < 12; })[0]; }, y = l.y, q = bate(y);
+      if (q) y = q.y - 12; if (bate(y) || y < 11) return;
+      postos.push({ x: x, y: y, w: w }); ctx.lineWidth = 3; ctx.strokeStyle = cssVar('--surface-1') || '#fff'; ctx.strokeText(l.t, x, y); ctx.fillStyle = cssVar('--text-primary'); ctx.fillText(l.t, x, y);
+    });
+  }
   var biRotulos = { id: 'biRotulos', afterDatasetsDraw: function (ch) {
     var ctx = ch.ctx, deitado = ch.options.indexAxis === 'y', linha = ch.config.type === 'line';
     ctx.save(); ctx.font = '700 ' + (linha ? 11.5 : ch.options._rotVert ? 11 : 13) + 'px ' + (cssVar('--font-dados') || 'sans-serif');
     /* colunas: todos os valores deitados em cima da coluna quando cabem em todas; senão, todos em pé */
     var deitarCols = false;
-    if (ch.options._rotVert) { deitarCols = true; ch.data.datasets.forEach(function (ds, di) { var m = ch.getDatasetMeta(di); if (m.hidden || ds.semRotulo) return; m.data.forEach(function (el, i) { var v = ds.data[i]; if (v && ctx.measureText(ch.options._exato ? (ch.options._exato === 'R' ? R(v) : ch.options._exato === 'K' ? kCurto(v) : N(v)) : ch.options._qtd ? qtdCurta(v) : valorCurto(v)).width + 2 > (el.width || 0)) deitarCols = false; }); }); }
+    if (ch.options._rotVert) { deitarCols = true; ch.data.datasets.forEach(function (ds, di) { var m = ch.getDatasetMeta(di); if (m.hidden || ds.semRotulo) return; m.data.forEach(function (el, i) { var v = ds.data[i]; if (v && ctx.measureText(ch.options._horiz ? (ch.options._qtd ? N(v) : R(v)) : ch.options._exato ? (ch.options._exato === 'R' ? R(v) : ch.options._exato === 'K' ? kCurto(v) : N(v)) : ch.options._qtd ? qtdCurta(v) : valorCurto(v)).width + 2 > (el.width || 0)) deitarCols = false; }); }); }
     /* linhas: quando dois pontos do mesmo mês ficam perto, um número vai para cima e o outro para baixo */
     var pos = {}, passo = 1;
     /* pontos muito juntos (celular ou muitos meses): mostra o número de um em cada N, sempre com o último */
@@ -2163,6 +2177,7 @@ var CALC = (function () {
       var livre = function (y, di) { return cx.every(function (q) { return Math.abs(q - y) >= A; }) && pts.every(function (p) { return p[0] === di || p[1] < y - A - 3 || p[1] > y + 3; }); };
       pts.forEach(function (p) { var y = p[1] - 7; if (!livre(y, p[0])) { var b = p[1] + 7 + A; if (livre(b, p[0])) y = b; else { while (!cx.every(function (q) { return Math.abs(q - y) >= A; })) y += 2; } } cx.push(y); pos[p[0] + '|' + i] = y; });
     });
+    if (ch.options._horiz) { rotHoriz(ch, deitarCols); ctx.restore(); return; }
     ch.data.datasets.forEach(function (ds, di) {
       var m = ch.getDatasetMeta(di); if (m.hidden || !ch.isDatasetVisible(di) || ds.semRotulo) return;
       ctx.fillStyle = linha ? (ds.borderColor || cssVar('--text-primary')) : cssVar('--text-primary');
